@@ -1,0 +1,321 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum PlanType {
+  BASIC
+  PRO
+  CUSTOM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  PAST_DUE
+}
+
+enum CardStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum CustomRequestStatus {
+  PENDING
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum NotificationType {
+  SYSTEM
+  PAYMENT
+  CUSTOM_REQUEST
+  SUPPORT
+}
+
+// ==================== USER & AUTH ====================
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String?
+  name              String?
+  avatarUrl         String?
+  role              UserRole  @default(USER)
+  emailVerified     Boolean   @default(false)
+  emailVerifiedAt   DateTime?
+
+  // OAuth
+  googleId String? @unique
+
+  // Subscription
+  planType         PlanType @default(BASIC)
+  stripeCustomerId String?  @unique
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  cards          Card[]
+  subscription   Subscription?
+  customRequests CustomRequest[]
+  notifications  Notification[]
+  sessions       Session[]
+  auditLogs      AuditLog[]      @relation("AuditTarget")
+  adminAuditLogs AuditLog[]      @relation("AuditActor")
+
+  @@index([email])
+  @@index([stripeCustomerId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshToken])
+}
+
+// ==================== SUBSCRIPTION & BILLING ====================
+
+model Subscription {
+  id                    String             @id @default(cuid())
+  userId                String             @unique
+  stripeSubscriptionId  String?            @unique
+  stripePriceId         String?
+  status                SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  cancelAtPeriodEnd     Boolean            @default(false)
+  failedPaymentAttempts Int                @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([stripeSubscriptionId])
+}
+
+model Payment {
+  id                    String  @id @default(cuid())
+  subscriptionId        String
+  stripePaymentIntentId String? @unique
+  amount                Int // in smallest currency unit (paisa for INR)
+  currency              String  @default("INR")
+  status                String
+  receiptUrl            String?
+
+  createdAt DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+}
+
+// ==================== CARDS & PORTFOLIO ====================
+
+model Card {
+  id         String     @id @default(cuid())
+  userId     String
+  templateId String
+  slug       String     @unique
+  status     CardStatus @default(DRAFT)
+
+  // Profile Data (JSON for flexibility)
+  // Structure:
+  // {
+  //   displayName: string
+  //   title: string
+  //   bio: string
+  //   email: string
+  //   phone?: string
+  //   website?: string
+  //   location?: string
+  //   company?: string
+  //   profileImage?: string
+  //   socialLinks: { platform: string, url: string }[]
+  //   portfolioItems: { title: string, description: string, url?: string, image?: string }[]
+  // }
+  profileData Json
+
+  // Style Customizations (JSON)
+  // Structure depends on plan:
+  // Basic: { colorPalette: string, fontFamily: string, spacingPreset: string }
+  // Pro: { ...basic, layout: string, sections: [], backgroundImage?: string, customCSS?: string }
+  styleData Json?
+
+  publishedAt DateTime?
+  qrCodeUrl   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template  Template        @relation(fields: [templateId], references: [id])
+  analytics CardAnalytics[]
+
+  @@index([userId])
+  @@index([slug])
+  @@index([status])
+}
+
+model CardAnalytics {
+  id        String   @id @default(cuid())
+  cardId    String
+  eventType String // 'scan', 'view', 'click_email', 'click_phone', 'click_social', 'click_portfolio'
+  eventData Json? // { linkType?: string, referrer?: string }
+  ipAddress String?
+  userAgent String?
+  country   String?
+  city      String?
+
+  createdAt DateTime @default(now())
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+// ==================== TEMPLATES ====================
+
+model Template {
+  id           String  @id @default(cuid())
+  name         String
+  slug         String  @unique
+  description  String?
+  thumbnailUrl String
+  previewUrl   String?
+
+  // Template definition
+  templateData Json // Layout structure, default styles, sections
+
+  // Access control
+  planRequired PlanType @default(BASIC)
+  isActive     Boolean  @default(true)
+  isFeatured   Boolean  @default(false)
+
+  // Ordering
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cards Card[]
+
+  @@index([planRequired])
+  @@index([isActive])
+}
+
+// ==================== CUSTOM REQUESTS ====================
+
+model CustomRequest {
+  id     String @id @default(cuid())
+  userId String
+
+  // Request details
+  description    String
+  attachments    Json? // Array of { url: string, filename: string }
+  desiredDueDate DateTime?
+  budget         String?
+  notes          String?
+
+  // Status tracking
+  status          CustomRequestStatus @default(PENDING)
+  adminNotes      String?
+  assignedAdminId String?
+
+  // Deliverable
+  deliveredTemplateId String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ==================== NOTIFICATIONS ====================
+
+model Notification {
+  id      String           @id @default(cuid())
+  userId  String
+  type    NotificationType
+  title   String
+  message String
+  data    Json? // Additional context
+  isRead  Boolean          @default(false)
+  readAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+// ==================== AUDIT & ADMIN ====================
+
+model AuditLog {
+  id         String  @id @default(cuid())
+  actorId    String
+  targetId   String?
+  action     String // 'impersonate', 'update_template', 'fulfill_request', etc.
+  entityType String // 'user', 'template', 'request', etc.
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+
+  createdAt DateTime @default(now())
+
+  actor  User  @relation("AuditActor", fields: [actorId], references: [id])
+  target User? @relation("AuditTarget", fields: [targetId], references: [id])
+
+  @@index([actorId])
+  @@index([targetId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ==================== MISC ====================
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String?
+  createdAt DateTime @default(now())
+}
