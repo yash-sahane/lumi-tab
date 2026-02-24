@@ -39,15 +39,19 @@ const middleware_1 = require("../middleware");
 const validations_1 = require("../validations");
 const router = (0, express_1.Router)();
 // Public routes with rate limiting
-router.post('/register', middleware_1.authLimiter, (0, middleware_1.validate)(validations_1.registerSchema), authController.register);
-router.post('/login', middleware_1.authLimiter, (0, middleware_1.validate)(validations_1.loginSchema), authController.login);
-router.post('/refresh-token', authController.refreshToken);
-router.post('/logout', authController.logout);
-router.post('/forgot-password', middleware_1.strictLimiter, (0, middleware_1.validate)(validations_1.forgotPasswordSchema), authController.forgotPassword);
-router.post('/reset-password', middleware_1.strictLimiter, (0, middleware_1.validate)(validations_1.resetPasswordSchema), authController.resetPassword);
+router.post("/register", middleware_1.authLimiter, (0, middleware_1.validate)(validations_1.registerSchema), authController.register);
+router.post("/login", middleware_1.authLimiter, (0, middleware_1.validate)(validations_1.loginSchema), authController.login);
+router.post("/refresh-token", authController.refreshToken);
+router.post("/logout", authController.logout);
+router.post("/forgot-password", middleware_1.strictLimiter, (0, middleware_1.validate)(validations_1.forgotPasswordSchema), authController.forgotPassword);
+router.post("/reset-password", middleware_1.strictLimiter, (0, middleware_1.validate)(validations_1.resetPasswordSchema), authController.resetPassword);
+// Email verification (public)
+router.post("/verify-email", middleware_1.strictLimiter, (0, middleware_1.validate)(validations_1.verifyEmailSchema), authController.verifyEmail);
 // Protected routes
-router.get('/me', middleware_1.authenticate, authController.me);
-router.post('/logout-all', middleware_1.authenticate, authController.logoutAll);
-router.post('/change-password', middleware_1.authenticate, (0, middleware_1.validate)(validations_1.changePasswordSchema), authController.changePassword);
+router.get("/me", middleware_1.authenticate, authController.me);
+router.post("/logout-all", middleware_1.authenticate, authController.logoutAll);
+router.post("/change-password", middleware_1.authenticate, (0, middleware_1.validate)(validations_1.changePasswordSchema), authController.changePassword);
+// Resend email verification (protected)
+router.post("/resend-verification", middleware_1.authenticate, middleware_1.strictLimiter, authController.resendVerification);
 exports.default = router;
 //# sourceMappingURL=auth.routes.js.map

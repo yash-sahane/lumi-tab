@@ -1,311 +1,547 @@
-import { PrismaClient, PlanType } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { PrismaClient, PlanType, UserRole } from "@prisma/client";
+import bcryptjs from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+// ==================== TEMPLATE DEFINITIONS ====================
+
+const templates = [
+  // ============ BASIC TEMPLATES (4) ============
+  {
+    name: "Clean Minimal",
+    slug: "clean-minimal",
+    description:
+      "A sleek, distraction-free layout perfect for professionals who let their work speak. Simple typography and generous whitespace.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.BASIC,
+    isActive: true,
+    isFeatured: true,
+    sortOrder: 1,
+    templateData: {
+      layout: "single-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center" },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 3,
+          config: {},
+        },
+        { id: "social", type: "social", required: false, order: 4, config: {} },
+      ],
+      defaultStyles: {
+        colorPalette: "neutral",
+        fontFamily: "Inter",
+        spacing: "comfortable",
+        borderRadius: "8px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: false,
+        allowCustomColors: false,
+        maxPortfolioItems: 3,
+      },
+    },
+  },
+  {
+    name: "Bold Card",
+    slug: "bold-card",
+    description:
+      "Stand out with vivid gradients and bold typography. Ideal for creatives and entrepreneurs who want to make a strong first impression.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.BASIC,
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 2,
+    templateData: {
+      layout: "single-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center", gradient: true },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "social",
+          type: "social",
+          required: false,
+          order: 3,
+          config: { style: "pill" },
+        },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 4,
+          config: {},
+        },
+      ],
+      defaultStyles: {
+        colorPalette: "vibrant",
+        fontFamily: "Poppins",
+        spacing: "compact",
+        borderRadius: "16px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: false,
+        allowCustomColors: false,
+        maxPortfolioItems: 3,
+      },
+    },
+  },
+  {
+    name: "Classic Professional",
+    slug: "classic-professional",
+    description:
+      "A timeless, business-card style layout that exudes trust and professionalism. Perfect for consultants, lawyers, and executives.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.BASIC,
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 3,
+    templateData: {
+      layout: "single-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "left" },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 3,
+          config: { layout: "grid" },
+        },
+        { id: "social", type: "social", required: false, order: 4, config: {} },
+      ],
+      defaultStyles: {
+        colorPalette: "slate",
+        fontFamily: "Merriweather",
+        spacing: "comfortable",
+        borderRadius: "4px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: false,
+        allowCustomColors: false,
+        maxPortfolioItems: 3,
+      },
+    },
+  },
+  {
+    name: "Starter Lite",
+    slug: "starter-lite",
+    description:
+      "The fastest way to go live. A concise one-page layout with just the essentials — name, bio, contact, and social links.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.BASIC,
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 4,
+    templateData: {
+      layout: "minimal",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center", compact: true },
+        },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 2,
+          config: {},
+        },
+        { id: "social", type: "social", required: false, order: 3, config: {} },
+      ],
+      defaultStyles: {
+        colorPalette: "default",
+        fontFamily: "Inter",
+        spacing: "compact",
+        borderRadius: "8px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: false,
+        allowCustomColors: false,
+        maxPortfolioItems: 0,
+      },
+    },
+  },
+
+  // ============ PRO TEMPLATES (4) ============
+  {
+    name: "Portfolio Showcase",
+    slug: "portfolio-showcase",
+    description:
+      "A rich, full-featured portfolio layout with image grid, project descriptions, and smooth-scroll sections. Built for designers and developers.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.PRO,
+    isActive: true,
+    isFeatured: true,
+    sortOrder: 5,
+    templateData: {
+      layout: "two-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center", fullWidth: true },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "portfolio",
+          type: "portfolio",
+          required: false,
+          order: 3,
+          config: { columns: 3, style: "masonry" },
+        },
+        { id: "social", type: "social", required: false, order: 4, config: {} },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 5,
+          config: {},
+        },
+        {
+          id: "cta",
+          type: "cta",
+          required: false,
+          order: 6,
+          config: { text: "Get in Touch" },
+        },
+      ],
+      defaultStyles: {
+        colorPalette: "violet",
+        fontFamily: "Inter",
+        spacing: "spacious",
+        borderRadius: "12px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: true,
+        allowCustomColors: true,
+        maxPortfolioItems: 20,
+      },
+    },
+  },
+  {
+    name: "Developer Hub",
+    slug: "developer-hub",
+    description:
+      "Dark-themed, code-editor inspired layout for software engineers. Showcase projects, tech stack, and open-source contributions.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.PRO,
+    isActive: true,
+    isFeatured: true,
+    sortOrder: 6,
+    templateData: {
+      layout: "single-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "left", theme: "dark" },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "portfolio",
+          type: "portfolio",
+          required: false,
+          order: 3,
+          config: { columns: 2, style: "card" },
+        },
+        {
+          id: "social",
+          type: "social",
+          required: false,
+          order: 4,
+          config: { style: "icon-grid" },
+        },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 5,
+          config: {},
+        },
+      ],
+      defaultStyles: {
+        colorPalette: "dark",
+        fontFamily: "JetBrains Mono",
+        spacing: "comfortable",
+        borderRadius: "6px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: true,
+        allowCustomColors: true,
+        maxPortfolioItems: 20,
+      },
+    },
+  },
+  {
+    name: "Creative Agency",
+    slug: "creative-agency",
+    description:
+      "A two-column, magazine-style layout with hero images and asymmetric grids. Ideal for photographers, artists, and marketing pros.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1542744094-3a31f272c490?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.PRO,
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 7,
+    templateData: {
+      layout: "two-column",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center", style: "split" },
+        },
+        { id: "about", type: "about", required: true, order: 2, config: {} },
+        {
+          id: "portfolio",
+          type: "portfolio",
+          required: false,
+          order: 3,
+          config: { columns: 2, style: "asymmetric" },
+        },
+        { id: "social", type: "social", required: false, order: 4, config: {} },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 5,
+          config: {},
+        },
+        {
+          id: "cta",
+          type: "cta",
+          required: false,
+          order: 6,
+          config: { text: "Start a Project" },
+        },
+      ],
+      defaultStyles: {
+        colorPalette: "rose",
+        fontFamily: "DM Sans",
+        spacing: "spacious",
+        borderRadius: "16px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: true,
+        allowCustomColors: true,
+        maxPortfolioItems: 20,
+      },
+    },
+  },
+  {
+    name: "Executive Suite",
+    slug: "executive-suite",
+    description:
+      "Elegant, typography-driven layout with full-page hero and rich content sections. Built for senior leaders, founders, and consultants.",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&h=400&fit=crop",
+    previewUrl: null,
+    planRequired: PlanType.PRO,
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 8,
+    templateData: {
+      layout: "hero-centered",
+      sections: [
+        {
+          id: "hero",
+          type: "hero",
+          required: true,
+          order: 1,
+          config: { showImage: true, alignment: "center", fullHeight: true },
+        },
+        {
+          id: "about",
+          type: "about",
+          required: true,
+          order: 2,
+          config: { style: "editorial" },
+        },
+        {
+          id: "portfolio",
+          type: "portfolio",
+          required: false,
+          order: 3,
+          config: { columns: 2, style: "detailed" },
+        },
+        { id: "social", type: "social", required: false, order: 4, config: {} },
+        {
+          id: "contact",
+          type: "contact",
+          required: true,
+          order: 5,
+          config: {},
+        },
+        {
+          id: "cta",
+          type: "cta",
+          required: false,
+          order: 6,
+          config: { text: "Schedule a Meeting" },
+        },
+      ],
+      defaultStyles: {
+        colorPalette: "gold",
+        fontFamily: "Playfair Display",
+        spacing: "spacious",
+        borderRadius: "0px",
+      },
+      features: {
+        allowImageUpload: true,
+        allowSectionReorder: true,
+        allowCustomColors: true,
+        maxPortfolioItems: 20,
+      },
+    },
+  },
+];
+
+// ==================== SEED FUNCTION ====================
+
 async function main() {
-  console.log('🌱 Starting database seed...');
+  console.log("🌱 Starting database seed...\n");
 
-  // Create admin user
-  const adminPassword = await bcrypt.hash('admin123456', 12);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@lumitab.in' },
-    update: {},
-    create: {
-      email: 'admin@lumitab.in',
-      passwordHash: adminPassword,
-      name: 'Admin User',
-      role: 'ADMIN',
-      emailVerified: true,
-      emailVerifiedAt: new Date(),
-      planType: PlanType.CUSTOM,
-    },
-  });
-  console.log('✅ Admin user created:', admin.email);
+  // --------------------------------------------------
+  // 1. Seed Templates
+  // --------------------------------------------------
+  console.log("📋 Seeding templates...");
+  let created = 0;
+  let skipped = 0;
 
-  // Create demo user
-  const demoPassword = await bcrypt.hash('demo123456', 12);
-  const demoUser = await prisma.user.upsert({
-    where: { email: 'demo@lumitab.in' },
-    update: {},
-    create: {
-      email: 'demo@lumitab.in',
-      passwordHash: demoPassword,
-      name: 'Demo User',
-      role: 'USER',
-      emailVerified: true,
-      emailVerifiedAt: new Date(),
-      planType: PlanType.PRO,
-    },
-  });
-  console.log('✅ Demo user created:', demoUser.email);
-
-  // Create templates
-  const templates = [
-    {
-      name: 'Minimal',
-      slug: 'minimal',
-      description: 'A clean, minimalist design perfect for professionals',
-      thumbnailUrl: 'https://placehold.co/400x300/6366f1/ffffff?text=Minimal',
-      planRequired: PlanType.BASIC,
-      isActive: true,
-      isFeatured: true,
-      sortOrder: 1,
-      templateData: {
-        layout: 'single-column',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'about', type: 'about', required: true, order: 2 },
-          { id: 'contact', type: 'contact', required: true, order: 3 },
-        ],
-        defaultStyles: {
-          colorPalette: 'slate',
-          fontFamily: 'inter',
-          spacing: 'comfortable',
-          borderRadius: 'rounded',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: false,
-          allowCustomColors: false,
-          maxPortfolioItems: 3,
-        },
-      },
-    },
-    {
-      name: 'Modern',
-      slug: 'modern',
-      description: 'Contemporary layout with bold typography and vibrant colors',
-      thumbnailUrl: 'https://placehold.co/400x300/8b5cf6/ffffff?text=Modern',
-      planRequired: PlanType.BASIC,
-      isActive: true,
-      isFeatured: true,
-      sortOrder: 2,
-      templateData: {
-        layout: 'two-column',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'about', type: 'about', required: true, order: 2 },
-          { id: 'portfolio', type: 'portfolio', required: false, order: 3 },
-          { id: 'contact', type: 'contact', required: true, order: 4 },
-        ],
-        defaultStyles: {
-          colorPalette: 'violet',
-          fontFamily: 'poppins',
-          spacing: 'comfortable',
-          borderRadius: 'rounded-lg',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: false,
-          allowCustomColors: false,
-          maxPortfolioItems: 5,
-        },
-      },
-    },
-    {
-      name: 'Classic',
-      slug: 'classic',
-      description: 'Traditional business card style with elegant touches',
-      thumbnailUrl: 'https://placehold.co/400x300/10b981/ffffff?text=Classic',
-      planRequired: PlanType.BASIC,
-      isActive: true,
-      isFeatured: false,
-      sortOrder: 3,
-      templateData: {
-        layout: 'hero-centered',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'about', type: 'about', required: true, order: 2 },
-          { id: 'social', type: 'social', required: false, order: 3 },
-          { id: 'contact', type: 'contact', required: true, order: 4 },
-        ],
-        defaultStyles: {
-          colorPalette: 'emerald',
-          fontFamily: 'georgia',
-          spacing: 'relaxed',
-          borderRadius: 'rounded',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: false,
-          allowCustomColors: false,
-          maxPortfolioItems: 3,
-        },
-      },
-    },
-    {
-      name: 'Creative Pro',
-      slug: 'creative-pro',
-      description: 'Showcase your creative work with full customization',
-      thumbnailUrl: 'https://placehold.co/400x300/f59e0b/ffffff?text=Creative+Pro',
-      planRequired: PlanType.PRO,
-      isActive: true,
-      isFeatured: true,
-      sortOrder: 4,
-      templateData: {
-        layout: 'single-column',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'portfolio', type: 'portfolio', required: true, order: 2 },
-          { id: 'about', type: 'about', required: true, order: 3 },
-          { id: 'social', type: 'social', required: false, order: 4 },
-          { id: 'contact', type: 'contact', required: true, order: 5 },
-        ],
-        defaultStyles: {
-          colorPalette: 'amber',
-          fontFamily: 'montserrat',
-          spacing: 'comfortable',
-          borderRadius: 'rounded-xl',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: true,
-          allowCustomColors: true,
-          maxPortfolioItems: 12,
-        },
-      },
-    },
-    {
-      name: 'Executive Pro',
-      slug: 'executive-pro',
-      description: 'Premium design for C-level executives and business leaders',
-      thumbnailUrl: 'https://placehold.co/400x300/3b82f6/ffffff?text=Executive+Pro',
-      planRequired: PlanType.PRO,
-      isActive: true,
-      isFeatured: true,
-      sortOrder: 5,
-      templateData: {
-        layout: 'two-column',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'about', type: 'about', required: true, order: 2 },
-          { id: 'portfolio', type: 'portfolio', required: false, order: 3 },
-          { id: 'cta', type: 'cta', required: false, order: 4 },
-          { id: 'contact', type: 'contact', required: true, order: 5 },
-        ],
-        defaultStyles: {
-          colorPalette: 'blue',
-          fontFamily: 'playfair',
-          spacing: 'relaxed',
-          borderRadius: 'rounded-lg',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: true,
-          allowCustomColors: true,
-          maxPortfolioItems: 10,
-        },
-      },
-    },
-    {
-      name: 'Developer Pro',
-      slug: 'developer-pro',
-      description: 'Tech-focused layout with code highlights and project showcases',
-      thumbnailUrl: 'https://placehold.co/400x300/06b6d4/ffffff?text=Developer+Pro',
-      planRequired: PlanType.PRO,
-      isActive: true,
-      isFeatured: false,
-      sortOrder: 6,
-      templateData: {
-        layout: 'single-column',
-        sections: [
-          { id: 'hero', type: 'hero', required: true, order: 1 },
-          { id: 'portfolio', type: 'portfolio', required: true, order: 2 },
-          { id: 'about', type: 'about', required: true, order: 3 },
-          { id: 'social', type: 'social', required: true, order: 4 },
-          { id: 'contact', type: 'contact', required: true, order: 5 },
-        ],
-        defaultStyles: {
-          colorPalette: 'cyan',
-          fontFamily: 'jetbrains',
-          spacing: 'compact',
-          borderRadius: 'rounded',
-        },
-        features: {
-          allowImageUpload: true,
-          allowSectionReorder: true,
-          allowCustomColors: true,
-          maxPortfolioItems: 20,
-        },
-      },
-    },
-  ];
-
-  for (const template of templates) {
-    const created = await prisma.template.upsert({
-      where: { slug: template.slug },
-      update: {},
-      create: template,
+  for (const tpl of templates) {
+    const existing = await prisma.template.findUnique({
+      where: { slug: tpl.slug },
     });
-    console.log(`✅ Template created: ${created.name}`);
+
+    if (existing) {
+      skipped++;
+      console.log(`   ⏭  Template "${tpl.name}" already exists — skipped`);
+      continue;
+    }
+
+    await prisma.template.create({ data: tpl });
+    created++;
+    console.log(`   ✅ Created template: ${tpl.name} (${tpl.planRequired})`);
   }
 
-  // Create a sample card for demo user
-  const demoCard = await prisma.card.create({
-    data: {
-      userId: demoUser.id,
-      templateId: (await prisma.template.findFirst({ where: { slug: 'modern' } }))!.id,
-      slug: 'john-doe',
-      status: 'PUBLISHED',
-      profileData: {
-        displayName: 'John Doe',
-        title: 'Full Stack Developer',
-        bio: 'Passionate about building great web experiences. 5+ years of experience in React, Node.js, and TypeScript.',
-        email: 'john@example.com',
-        phone: '+91 98765 43210',
-        website: 'https://johndoe.dev',
-        location: 'Bangalore, India',
-        company: 'Tech Corp',
-        profileImage: 'https://placehold.co/400x400/6366f1/ffffff?text=JD',
-        socialLinks: [
-          { platform: 'LinkedIn', url: 'https://linkedin.com/in/johndoe' },
-          { platform: 'GitHub', url: 'https://github.com/johndoe' },
-          { platform: 'Twitter', url: 'https://twitter.com/johndoe' },
-        ],
-        portfolioItems: [
-          {
-            title: 'E-commerce Platform',
-            description: 'Built a scalable e-commerce platform handling 10K+ daily users',
-            url: 'https://example.com/project1',
-            image: 'https://placehold.co/600x400/8b5cf6/ffffff?text=Project+1',
-          },
-          {
-            title: 'Mobile Banking App',
-            description: 'Developed a secure mobile banking application with React Native',
-            url: 'https://example.com/project2',
-            image: 'https://placehold.co/600x400/10b981/ffffff?text=Project+2',
-          },
-        ],
-      },
-      styleData: {
-        colorPalette: 'violet',
-        fontFamily: 'poppins',
-        spacing: 'comfortable',
-        borderRadius: 'rounded-lg',
-      },
-      publishedAt: new Date(),
-      qrCodeUrl: 'https://placehold.co/300x300?text=QR+Code',
-    },
-  });
-  console.log(`✅ Demo card created: /p/${demoCard.slug}`);
+  console.log(`   → Templates: ${created} created, ${skipped} skipped\n`);
 
-  console.log('');
-  console.log('🎉 Seed completed successfully!');
-  console.log('');
-  console.log('📝 Login credentials:');
-  console.log('   Admin: admin@lumitab.in / admin123456');
-  console.log('   Demo:  demo@lumitab.in / demo123456');
-  console.log('');
-  console.log('🔗 Demo portfolio: /p/john-doe');
+  // --------------------------------------------------
+  // 2. Seed Admin User (if not exists)
+  // --------------------------------------------------
+  console.log("👤 Seeding admin user...");
+
+  const adminEmail = "admin@lumitab.in";
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: adminEmail },
+  });
+
+  if (existingAdmin) {
+    console.log(`   ⏭  Admin user already exists — skipped\n`);
+  } else {
+    const adminPasswordHash = await bcryptjs.hash("Admin@123", 12);
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        passwordHash: adminPasswordHash,
+        name: "LumiTab Admin",
+        role: UserRole.ADMIN,
+        planType: PlanType.CUSTOM,
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
+    });
+    console.log(
+      `   ✅ Created admin user: ${adminEmail} (password: Admin@123)\n`,
+    );
+  }
+
+  // --------------------------------------------------
+  // 3. Seed Demo User (if not exists)
+  // --------------------------------------------------
+  console.log("👤 Seeding demo user...");
+
+  const demoEmail = "demo@lumitab.in";
+  const existingDemo = await prisma.user.findUnique({
+    where: { email: demoEmail },
+  });
+
+  if (existingDemo) {
+    console.log(`   ⏭  Demo user already exists — skipped\n`);
+  } else {
+    const demoPasswordHash = await bcryptjs.hash("Demo@123", 12);
+    await prisma.user.create({
+      data: {
+        email: demoEmail,
+        passwordHash: demoPasswordHash,
+        name: "Demo User",
+        role: UserRole.USER,
+        planType: PlanType.BASIC,
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
+    });
+    console.log(`   ✅ Created demo user: ${demoEmail} (password: Demo@123)\n`);
+  }
+
+  console.log("🎉 Seed completed successfully!");
 }
 
 main()
   .then(async () => {
     await prisma.$disconnect();
   })
-  .catch(async (e) => {
-    console.error('❌ Seed failed:', e);
+  .catch(async (error) => {
+    console.error("❌ Seed failed:", error);
     await prisma.$disconnect();
     process.exit(1);
   });

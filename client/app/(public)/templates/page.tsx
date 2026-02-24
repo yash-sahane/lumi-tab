@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { PlanType } from '@/types';
-import { Search, Filter } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { PlanType } from "@/types";
+import { Search, Filter } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import TemplateCard from '@/components/templates/TemplateCard';
-import TemplatePreviewModal from '@/components/templates/TemplatePreviewModal';
-import { apiClient } from '@/lib/api';
+} from "@/components/ui/select";
+import TemplateCard from "@/components/templates/TemplateCard";
+import TemplatePreviewModal from "@/components/templates/TemplatePreviewModal";
+import { apiClient } from "@/lib/api";
 
 interface Template {
   id: string;
@@ -33,26 +33,36 @@ interface Template {
   createdAt: string;
 }
 
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
 export default function TemplatesPage() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [planFilter, setPlanFilter] = useState<'ALL' | PlanType>('ALL');
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery, 300);
+  const [planFilter, setPlanFilter] = useState<"ALL" | PlanType>("ALL");
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
 
   // Fetch templates
   const { data: templates, isLoading } = useQuery({
-    queryKey: ['templates', searchQuery, planFilter],
+    queryKey: ["templates", debouncedSearch, planFilter],
     queryFn: async () => {
       const params: Record<string, string> = {};
-      
-      if (searchQuery) {
-        params.search = searchQuery;
+
+      if (debouncedSearch) {
+        params.search = debouncedSearch;
       }
-      
-      if (planFilter !== 'ALL') {
+
+      if (planFilter !== "ALL") {
         params.plan = planFilter;
       }
 
-      const response = await apiClient.get('/templates', { params });
+      const response = await apiClient.get("/templates", { params });
       return response.data.data as Template[];
     },
   });
@@ -61,7 +71,7 @@ export default function TemplatesPage() {
   const regularTemplates = templates?.filter((t) => !t.isFeatured) || [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-violet-50">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-violet-50">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -70,7 +80,8 @@ export default function TemplatesPage() {
               Template Gallery
             </h1>
             <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-              Choose from our professionally designed templates and create your stunning portfolio in minutes
+              Choose from our professionally designed templates and create your
+              stunning portfolio in minutes
             </p>
           </div>
 
@@ -90,7 +101,7 @@ export default function TemplatesPage() {
               value={planFilter}
               onValueChange={(value: any) => setPlanFilter(value)}
             >
-              <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectTrigger className="w-full sm:w-45">
                 <Filter className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="Filter by plan" />
               </SelectTrigger>
@@ -112,7 +123,7 @@ export default function TemplatesPage() {
             {[...Array(6)].map((_, i) => (
               <div
                 key={i}
-                className="h-[400px] bg-white rounded-lg border border-slate-200 animate-pulse"
+                className="h-100 bg-white rounded-lg border border-slate-200 animate-pulse"
               />
             ))}
           </div>
@@ -169,8 +180,8 @@ export default function TemplatesPage() {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setSearchQuery('');
-                    setPlanFilter('ALL');
+                    setSearchQuery("");
+                    setPlanFilter("ALL");
                   }}
                 >
                   Clear Filters

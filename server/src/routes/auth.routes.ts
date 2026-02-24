@@ -1,73 +1,76 @@
-import { Router } from 'express';
-import * as authController from '../controllers/auth.controller';
-import { authenticate, authLimiter, strictLimiter, validate } from '../middleware';
+import { Router } from "express";
+import * as authController from "../controllers/auth.controller";
+import {
+  authenticate,
+  authLimiter,
+  strictLimiter,
+  validate,
+} from "../middleware";
 import {
   registerSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
-} from '../validations';
+  verifyEmailSchema,
+} from "../validations";
 
 const router = Router();
 
 // Public routes with rate limiting
 router.post(
-  '/register',
+  "/register",
   authLimiter,
   validate(registerSchema),
-  authController.register
+  authController.register,
 );
 
-router.post(
-  '/login',
-  authLimiter,
-  validate(loginSchema),
-  authController.login
-);
+router.post("/login", authLimiter, validate(loginSchema), authController.login);
+
+router.post("/refresh-token", authController.refreshToken);
+
+router.post("/logout", authController.logout);
 
 router.post(
-  '/refresh-token',
-  authController.refreshToken
-);
-
-router.post(
-  '/logout',
-  authController.logout
-);
-
-router.post(
-  '/forgot-password',
+  "/forgot-password",
   strictLimiter,
   validate(forgotPasswordSchema),
-  authController.forgotPassword
+  authController.forgotPassword,
 );
 
 router.post(
-  '/reset-password',
+  "/reset-password",
   strictLimiter,
   validate(resetPasswordSchema),
-  authController.resetPassword
+  authController.resetPassword,
+);
+
+// Email verification (public)
+router.post(
+  "/verify-email",
+  strictLimiter,
+  validate(verifyEmailSchema),
+  authController.verifyEmail,
 );
 
 // Protected routes
-router.get(
-  '/me',
-  authenticate,
-  authController.me
-);
+router.get("/me", authenticate, authController.me);
+
+router.post("/logout-all", authenticate, authController.logoutAll);
 
 router.post(
-  '/logout-all',
-  authenticate,
-  authController.logoutAll
-);
-
-router.post(
-  '/change-password',
+  "/change-password",
   authenticate,
   validate(changePasswordSchema),
-  authController.changePassword
+  authController.changePassword,
+);
+
+// Resend email verification (protected)
+router.post(
+  "/resend-verification",
+  authenticate,
+  strictLimiter,
+  authController.resendVerification,
 );
 
 export default router;

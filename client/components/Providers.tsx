@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
 import { useAuthStore } from "@/stores";
 
 function makeQueryClient() {
@@ -41,13 +42,10 @@ export function Providers({ children }: ProvidersProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const doMount = async () => {
-      setMounted(true);
-      if (!isInitialized) {
-        await initialize();
-      }
-    };
-    doMount();
+    setMounted(true);
+    if (!isInitialized) {
+      initialize();
+    }
   }, [initialize, isInitialized]);
 
   // Prevent hydration mismatch
@@ -58,6 +56,7 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={0}>
+        <ImpersonationBanner />
         {children}
         <Toaster position="top-right" richColors closeButton />
       </TooltipProvider>

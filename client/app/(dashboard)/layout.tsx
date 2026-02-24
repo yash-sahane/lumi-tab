@@ -1,7 +1,11 @@
-export default function DashboardLayout({
+"use client";
+
+import { DashboardLayout } from "@/components/layout";
+
+export default function DashboardGroupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <DashboardLayout>{children}</DashboardLayout>;
 }

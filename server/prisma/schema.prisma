@@ -54,14 +54,14 @@ enum NotificationType {
 // ==================== USER & AUTH ====================
 
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  passwordHash      String?
-  name              String?
-  avatarUrl         String?
-  role              UserRole  @default(USER)
-  emailVerified     Boolean   @default(false)
-  emailVerifiedAt   DateTime?
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String?
+  name            String?
+  avatarUrl       String?
+  role            UserRole  @default(USER)
+  emailVerified   Boolean   @default(false)
+  emailVerifiedAt DateTime?
 
   // OAuth
   googleId String? @unique
@@ -75,13 +75,14 @@ model User {
   deletedAt DateTime?
 
   // Relations
-  cards          Card[]
-  subscription   Subscription?
-  customRequests CustomRequest[]
-  notifications  Notification[]
-  sessions       Session[]
-  auditLogs      AuditLog[]      @relation("AuditTarget")
-  adminAuditLogs AuditLog[]      @relation("AuditActor")
+  cards              Card[]
+  subscription       Subscription?
+  customRequests     CustomRequest[]
+  notifications      Notification[]
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+  auditLogs          AuditLog[]          @relation("AuditTarget")
+  adminAuditLogs     AuditLog[]          @relation("AuditActor")
 
   @@index([email])
   @@index([stripeCustomerId])
@@ -188,7 +189,7 @@ model Card {
 }
 
 model CardAnalytics {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   cardId    String
   eventType String // 'scan', 'view', 'click_email', 'click_phone', 'click_social', 'click_portfolio'
   eventData Json? // { linkType?: string, referrer?: string }
@@ -309,6 +310,23 @@ model AuditLog {
   @@index([targetId])
   @@index([action])
   @@index([createdAt])
+}
+
+// ==================== VERIFICATION TOKENS ====================
+
+model VerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  type      String // 'email_verification' | 'password_reset'
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
 }
 
 // ==================== MISC ====================

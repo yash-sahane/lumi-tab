@@ -17,31 +17,38 @@ const routes_1 = __importDefault(require("./routes"));
 // Create Express app
 const app = (0, express_1.default)();
 // Trust proxy (for rate limiting behind reverse proxy)
-app.set('trust proxy', 1);
+app.set("trust proxy", 1);
 // Security middleware
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)(config_1.corsOptions));
 // Rate limiting
 app.use(middleware_1.globalLimiter);
-// Body parsing
-app.use(express_1.default.json({ limit: '10mb' }));
-app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
+// Body parsing - exclude Stripe webhook route (needs raw body)
+app.use((req, res, next) => {
+    if (req.originalUrl === `/api/${config_1.env.apiVersion}/billing/webhook`) {
+        next();
+    }
+    else {
+        express_1.default.json({ limit: "10mb" })(req, res, next);
+    }
+});
+app.use(express_1.default.urlencoded({ extended: true, limit: "10mb" }));
 // Cookie parsing
 app.use((0, cookie_parser_1.default)());
 // Request logging
 if (config_1.env.isDevelopment) {
-    app.use((0, morgan_1.default)('dev'));
+    app.use((0, morgan_1.default)("dev"));
 }
 else {
-    app.use((0, morgan_1.default)('combined'));
+    app.use((0, morgan_1.default)("combined"));
 }
 // API routes
 app.use(`/api/${config_1.env.apiVersion}`, routes_1.default);
 // Root route
-app.get('/', (_req, res) => {
+app.get("/", (_req, res) => {
     res.json({
         success: true,
-        message: 'LumiTab API',
+        message: "LumiTab API",
         version: config_1.env.apiVersion,
         docs: `/api/${config_1.env.apiVersion}/health`,
     });
@@ -63,26 +70,26 @@ const startServer = async () => {
         });
     }
     catch (error) {
-        utils_1.logger.error('Failed to start server:', error);
+        utils_1.logger.error("Failed to start server:", error);
         process.exit(1);
     }
 };
 // Handle unhandled promise rejections
-process.on('unhandledRejection', (reason, promise) => {
-    utils_1.logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+process.on("unhandledRejection", (reason, promise) => {
+    utils_1.logger.error("Unhandled Rejection at:", promise, "reason:", reason);
 });
 // Handle uncaught exceptions
-process.on('uncaughtException', (error) => {
-    utils_1.logger.error('Uncaught Exception:', error);
+process.on("uncaughtException", (error) => {
+    utils_1.logger.error("Uncaught Exception:", error);
     process.exit(1);
 });
 // Graceful shutdown
-process.on('SIGTERM', async () => {
-    utils_1.logger.info('SIGTERM received. Shutting down gracefully...');
+process.on("SIGTERM", async () => {
+    utils_1.logger.info("SIGTERM received. Shutting down gracefully...");
     process.exit(0);
 });
-process.on('SIGINT', async () => {
-    utils_1.logger.info('SIGINT received. Shutting down gracefully...');
+process.on("SIGINT", async () => {
+    utils_1.logger.info("SIGINT received. Shutting down gracefully...");
     process.exit(0);
 });
 startServer();

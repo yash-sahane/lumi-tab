@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Response } from "express";
 
 export interface ApiResponseData<T = unknown> {
   success: boolean;
@@ -9,6 +9,8 @@ export interface ApiResponseData<T = unknown> {
     limit?: number;
     total?: number;
     totalPages?: number;
+    unreadCount?: number;
+    [key: string]: unknown;
   };
   error?: {
     code: string;
@@ -26,7 +28,7 @@ export class ApiResponse {
     data: T,
     message?: string,
     statusCode: number = 200,
-    meta?: ApiResponseData['meta']
+    meta?: ApiResponseData["meta"],
   ): Response {
     const response: ApiResponseData<T> = {
       success: true,
@@ -41,7 +43,7 @@ export class ApiResponse {
    * Send a created response (201)
    */
   static created<T>(res: Response, data: T, message?: string): Response {
-    return this.success(res, data, message || 'Created successfully', 201);
+    return this.success(res, data, message || "Created successfully", 201);
   }
 
   /**
@@ -59,7 +61,7 @@ export class ApiResponse {
     code: string,
     message: string,
     statusCode: number = 400,
-    details?: unknown
+    details?: unknown,
   ): Response {
     const response: ApiResponseData = {
       success: false,
@@ -75,50 +77,67 @@ export class ApiResponse {
   /**
    * Send a bad request error (400)
    */
-  static badRequest(res: Response, message: string, details?: unknown): Response {
-    return this.error(res, 'BAD_REQUEST', message, 400, details);
+  static badRequest(
+    res: Response,
+    message: string,
+    details?: unknown,
+  ): Response {
+    return this.error(res, "BAD_REQUEST", message, 400, details);
   }
 
   /**
    * Send an unauthorized error (401)
    */
-  static unauthorized(res: Response, message: string = 'Unauthorized'): Response {
-    return this.error(res, 'UNAUTHORIZED', message, 401);
+  static unauthorized(
+    res: Response,
+    message: string = "Unauthorized",
+  ): Response {
+    return this.error(res, "UNAUTHORIZED", message, 401);
   }
 
   /**
    * Send a forbidden error (403)
    */
-  static forbidden(res: Response, message: string = 'Forbidden'): Response {
-    return this.error(res, 'FORBIDDEN', message, 403);
+  static forbidden(res: Response, message: string = "Forbidden"): Response {
+    return this.error(res, "FORBIDDEN", message, 403);
   }
 
   /**
    * Send a not found error (404)
    */
-  static notFound(res: Response, message: string = 'Resource not found'): Response {
-    return this.error(res, 'NOT_FOUND', message, 404);
+  static notFound(
+    res: Response,
+    message: string = "Resource not found",
+  ): Response {
+    return this.error(res, "NOT_FOUND", message, 404);
   }
 
   /**
    * Send a conflict error (409)
    */
   static conflict(res: Response, message: string): Response {
-    return this.error(res, 'CONFLICT', message, 409);
+    return this.error(res, "CONFLICT", message, 409);
   }
 
   /**
    * Send a validation error (422)
    */
-  static validationError(res: Response, message: string, details?: unknown): Response {
-    return this.error(res, 'VALIDATION_ERROR', message, 422, details);
+  static validationError(
+    res: Response,
+    message: string,
+    details?: unknown,
+  ): Response {
+    return this.error(res, "VALIDATION_ERROR", message, 422, details);
   }
 
   /**
    * Send an internal server error (500)
    */
-  static internalError(res: Response, message: string = 'Internal server error'): Response {
-    return this.error(res, 'INTERNAL_ERROR', message, 500);
+  static internalError(
+    res: Response,
+    message: string = "Internal server error",
+  ): Response {
+    return this.error(res, "INTERNAL_ERROR", message, 500);
   }
 
   /**
@@ -129,7 +148,7 @@ export class ApiResponse {
     data: T[],
     page: number,
     limit: number,
-    total: number
+    total: number,
   ): Response {
     return this.success(res, data, undefined, 200, {
       page,

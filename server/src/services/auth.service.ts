@@ -1,10 +1,10 @@
-import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
-import { prisma } from '../config';
-import { generateTokens, verifyRefreshToken } from '../middleware';
-import { HttpError } from '../middleware/errorHandler';
-import type { UserPublic, TokenPair, AuthResponse } from '../types';
-import type { RegisterInput, LoginInput } from '../validations';
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import { prisma } from "../config";
+import { generateTokens, verifyRefreshToken } from "../middleware";
+import { HttpError } from "../middleware/errorHandler";
+import type { UserPublic, TokenPair, AuthResponse } from "../types";
+import type { RegisterInput, LoginInput } from "../validations";
 
 const SALT_ROUNDS = 12;
 
@@ -18,7 +18,10 @@ async function hashPassword(password: string): Promise<string> {
 /**
  * Compare password with hash
  */
-async function comparePassword(password: string, hash: string): Promise<boolean> {
+async function comparePassword(
+  password: string,
+  hash: string,
+): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
@@ -40,8 +43,8 @@ function toPublicUser(user: {
     email: user.email,
     name: user.name,
     avatarUrl: user.avatarUrl,
-    role: user.role as UserPublic['role'],
-    planType: user.planType as UserPublic['planType'],
+    role: user.role as UserPublic["role"],
+    planType: user.planType as UserPublic["planType"],
     emailVerified: user.emailVerified,
     createdAt: user.createdAt,
   };
@@ -53,7 +56,7 @@ function toPublicUser(user: {
 export async function register(
   data: RegisterInput,
   ipAddress?: string,
-  userAgent?: string
+  userAgent?: string,
 ): Promise<AuthResponse> {
   // Check if user already exists
   const existingUser = await prisma.user.findUnique({
@@ -61,7 +64,7 @@ export async function register(
   });
 
   if (existingUser) {
-    throw HttpError.conflict('A user with this email already exists');
+    throw HttpError.conflict("A user with this email already exists");
   }
 
   // Hash password
@@ -104,6 +107,9 @@ export async function register(
     },
   });
 
+  // Send email verification token
+  await createEmailVerificationToken(user.id);
+
   return {
     user: toPublicUser(user),
     tokens,
@@ -116,7 +122,7 @@ export async function register(
 export async function login(
   data: LoginInput,
   ipAddress?: string,
-  userAgent?: string
+  userAgent?: string,
 ): Promise<AuthResponse> {
   // Find user by email
   const user = await prisma.user.findUnique({
@@ -136,17 +142,20 @@ export async function login(
   });
 
   if (!user || user.deletedAt) {
-    throw HttpError.unauthorized('Invalid email or password');
+    throw HttpError.unauthorized("Invalid email or password");
   }
 
   if (!user.passwordHash) {
-    throw HttpError.unauthorized('Please use social login for this account');
+    throw HttpError.unauthorized("Please use social login for this account");
   }
 
   // Verify password
-  const isValidPassword = await comparePassword(data.password, user.passwordHash);
+  const isValidPassword = await comparePassword(
+    data.password,
+    user.passwordHash,
+  );
   if (!isValidPassword) {
-    throw HttpError.unauthorized('Invalid email or password');
+    throw HttpError.unauthorized("Invalid email or password");
   }
 
   // Generate tokens
@@ -176,7 +185,9 @@ export async function login(
 /**
  * Refresh access token
  */
-export async function refreshToken(refreshTokenValue: string): Promise<TokenPair> {
+export async function refreshToken(
+  refreshTokenValue: string,
+): Promise<TokenPair> {
   // Verify the refresh token (validates signature)
   verifyRefreshToken(refreshTokenValue);
 
@@ -196,11 +207,11 @@ export async function refreshToken(refreshTokenValue: string): Promise<TokenPair
   });
 
   if (!session || session.expiresAt < new Date()) {
-    throw HttpError.unauthorized('Invalid or expired refresh token');
+    throw HttpError.unauthorized("Invalid or expired refresh token");
   }
 
   if (!session.user || session.user.deletedAt) {
-    throw HttpError.unauthorized('User not found');
+    throw HttpError.unauthorized("User not found");
   }
 
   // Generate new tokens
@@ -259,26 +270,106 @@ export async function getCurrentUser(userId: string): Promise<UserPublic> {
   });
 
   if (!user) {
-    throw HttpError.notFound('User not found');
+    throw HttpError.notFound("User not found");
   }
 
   return toPublicUser(user);
 }
 
 /**
- * Generate email verification token
+ * Generate email verification token and store in DB
  */
-export async function createEmailVerificationToken(_userId: string): Promise<string> {
-  const token = crypto.randomBytes(32).toString('hex');
-  // In a real app, store this token with expiry in database
-  // For now, we'll use JWT or a simple approach
+export async function createEmailVerificationToken(
+  userId: string,
+): Promise<string> {
+  // Invalidate any existing verification tokens for this user
+  await prisma.verificationToken.updateMany({
+    where: { userId, type: "email_verification", usedAt: null },
+    data: { usedAt: new Date() },
+  });
+
+  const token = crypto.randomBytes(32).toString("hex");
+
+  await prisma.verificationToken.create({
+    data: {
+      userId,
+      token,
+      type: "email_verification",
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+    },
+  });
+
+  // TODO: Send verification email via nodemailer/SendGrid
+  // For development, log the token
+  console.log(`[DEV] Email verification token for user ${userId}: ${token}`);
+
   return token;
 }
 
 /**
- * Generate password reset token
+ * Verify email with token
  */
-export async function createPasswordResetToken(email: string): Promise<string | null> {
+export async function verifyEmail(token: string): Promise<void> {
+  const verificationToken = await prisma.verificationToken.findUnique({
+    where: { token },
+    include: { user: { select: { id: true, emailVerified: true } } },
+  });
+
+  if (!verificationToken) {
+    throw HttpError.badRequest("Invalid verification token");
+  }
+
+  if (verificationToken.usedAt) {
+    throw HttpError.badRequest("This verification link has already been used");
+  }
+
+  if (verificationToken.expiresAt < new Date()) {
+    throw HttpError.badRequest("Verification link has expired");
+  }
+
+  if (verificationToken.type !== "email_verification") {
+    throw HttpError.badRequest("Invalid token type");
+  }
+
+  // Mark email as verified and token as used
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: verificationToken.userId },
+      data: { emailVerified: true, emailVerifiedAt: new Date() },
+    }),
+    prisma.verificationToken.update({
+      where: { id: verificationToken.id },
+      data: { usedAt: new Date() },
+    }),
+  ]);
+}
+
+/**
+ * Resend email verification
+ */
+export async function resendEmailVerification(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { emailVerified: true },
+  });
+
+  if (!user) {
+    throw HttpError.notFound("User not found");
+  }
+
+  if (user.emailVerified) {
+    throw HttpError.badRequest("Email is already verified");
+  }
+
+  await createEmailVerificationToken(userId);
+}
+
+/**
+ * Generate password reset token and store in DB
+ */
+export async function createPasswordResetToken(
+  email: string,
+): Promise<string | null> {
   const user = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },
   });
@@ -288,18 +379,74 @@ export async function createPasswordResetToken(email: string): Promise<string | 
     return null;
   }
 
-  const token = crypto.randomBytes(32).toString('hex');
-  // In a real app, store this token with expiry in database
+  // Invalidate any existing reset tokens for this user
+  await prisma.verificationToken.updateMany({
+    where: { userId: user.id, type: "password_reset", usedAt: null },
+    data: { usedAt: new Date() },
+  });
+
+  const token = crypto.randomBytes(32).toString("hex");
+
+  await prisma.verificationToken.create({
+    data: {
+      userId: user.id,
+      token,
+      type: "password_reset",
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
+    },
+  });
+
+  // TODO: Send password reset email via nodemailer/SendGrid
+  // For development, log the token
+  console.log(`[DEV] Password reset token for ${email}: ${token}`);
+
   return token;
 }
 
 /**
  * Reset password with token
  */
-export async function resetPassword(_token: string, _newPassword: string): Promise<void> {
-  // In a real app, validate token from database
-  // For now, throw not implemented
-  throw HttpError.badRequest('Password reset not fully implemented yet');
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  const verificationToken = await prisma.verificationToken.findUnique({
+    where: { token },
+    include: { user: { select: { id: true } } },
+  });
+
+  if (!verificationToken) {
+    throw HttpError.badRequest("Invalid reset token");
+  }
+
+  if (verificationToken.usedAt) {
+    throw HttpError.badRequest("This reset link has already been used");
+  }
+
+  if (verificationToken.expiresAt < new Date()) {
+    throw HttpError.badRequest("Reset link has expired");
+  }
+
+  if (verificationToken.type !== "password_reset") {
+    throw HttpError.badRequest("Invalid token type");
+  }
+
+  const newHash = await hashPassword(newPassword);
+
+  // Update password, mark token as used, and invalidate all sessions
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: verificationToken.userId },
+      data: { passwordHash: newHash },
+    }),
+    prisma.verificationToken.update({
+      where: { id: verificationToken.id },
+      data: { usedAt: new Date() },
+    }),
+    prisma.session.deleteMany({
+      where: { userId: verificationToken.userId },
+    }),
+  ]);
 }
 
 /**
@@ -308,7 +455,7 @@ export async function resetPassword(_token: string, _newPassword: string): Promi
 export async function changePassword(
   userId: string,
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
 ): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -316,12 +463,12 @@ export async function changePassword(
   });
 
   if (!user || !user.passwordHash) {
-    throw HttpError.badRequest('Cannot change password for this account');
+    throw HttpError.badRequest("Cannot change password for this account");
   }
 
   const isValid = await comparePassword(currentPassword, user.passwordHash);
   if (!isValid) {
-    throw HttpError.unauthorized('Current password is incorrect');
+    throw HttpError.unauthorized("Current password is incorrect");
   }
 
   const newHash = await hashPassword(newPassword);

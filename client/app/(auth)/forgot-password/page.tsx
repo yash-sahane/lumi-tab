@@ -25,7 +25,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-import { forgotPasswordSchema, type ForgotPasswordFormData } from "@/lib/validations";
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormData,
+} from "@/lib/validations";
 import { api } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
@@ -124,7 +127,7 @@ export default function ForgotPasswordPage() {
 
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
+              className="w-full bg-linear-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
               disabled={isLoading}
             >
               {isLoading ? (

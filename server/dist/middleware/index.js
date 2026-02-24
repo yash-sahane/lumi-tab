@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.validateMultiple = exports.validate = exports.strictLimiter = exports.apiLimiter = exports.authLimiter = exports.globalLimiter = exports.verifyRefreshToken = exports.generateTokens = exports.requireRole = exports.requireAdmin = exports.optionalAuth = exports.authenticate = exports.HttpError = exports.notFoundHandler = exports.errorHandler = void 0;
+exports.requirePlan = exports.validateMultiple = exports.validate = exports.strictLimiter = exports.trackingLimiter = exports.apiLimiter = exports.authLimiter = exports.globalLimiter = exports.verifyRefreshToken = exports.generateTokens = exports.requireRole = exports.requireAdmin = exports.optionalAuth = exports.authenticate = exports.HttpError = exports.notFoundHandler = exports.errorHandler = void 0;
 var errorHandler_1 = require("./errorHandler");
 Object.defineProperty(exports, "errorHandler", { enumerable: true, get: function () { return errorHandler_1.errorHandler; } });
 Object.defineProperty(exports, "notFoundHandler", { enumerable: true, get: function () { return errorHandler_1.notFoundHandler; } });
@@ -16,8 +16,11 @@ var rateLimiter_1 = require("./rateLimiter");
 Object.defineProperty(exports, "globalLimiter", { enumerable: true, get: function () { return rateLimiter_1.globalLimiter; } });
 Object.defineProperty(exports, "authLimiter", { enumerable: true, get: function () { return rateLimiter_1.authLimiter; } });
 Object.defineProperty(exports, "apiLimiter", { enumerable: true, get: function () { return rateLimiter_1.apiLimiter; } });
+Object.defineProperty(exports, "trackingLimiter", { enumerable: true, get: function () { return rateLimiter_1.trackingLimiter; } });
 Object.defineProperty(exports, "strictLimiter", { enumerable: true, get: function () { return rateLimiter_1.strictLimiter; } });
 var validator_1 = require("./validator");
 Object.defineProperty(exports, "validate", { enumerable: true, get: function () { return validator_1.validate; } });
 Object.defineProperty(exports, "validateMultiple", { enumerable: true, get: function () { return validator_1.validateMultiple; } });
+var planGate_1 = require("./planGate");
+Object.defineProperty(exports, "requirePlan", { enumerable: true, get: function () { return planGate_1.requirePlan; } });
 //# sourceMappingURL=index.js.map

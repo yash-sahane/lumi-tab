@@ -207,7 +207,7 @@ export default function SignupPage() {
 
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
+              className="w-full bg-linear-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -262,14 +262,8 @@ export default function SignupPage() {
 
         <p className="mt-4 text-center text-xs text-zinc-500">
           By creating an account, you agree to our{" "}
-          <Link href="/terms" className="underline hover:text-zinc-700">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="underline hover:text-zinc-700">
-            Privacy Policy
-          </Link>
-          .
+          <span className="underline">Terms of Service</span> and{" "}
+          <span className="underline">Privacy Policy</span>.
         </p>
       </CardContent>
       <CardFooter className="justify-center">

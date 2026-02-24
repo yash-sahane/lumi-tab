@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { PlanType } from '@/types';
-import { Lock, Eye, Users } from 'lucide-react';
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { useAuthStore } from '@/stores/authStore';
-import { cn } from '@/lib/utils';
+import { PlanType } from "@/types";
+import { Lock, Eye, Users } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { useAuthStore } from "@/stores/authStore";
+import { cn } from "@/lib/utils";
 
 interface Template {
   id: string;
@@ -28,30 +28,33 @@ interface TemplateCardProps {
 }
 
 const PLAN_COLORS: Record<PlanType, string> = {
-  BASIC: 'bg-green-100 text-green-700 border-green-200',
-  PRO: 'bg-violet-100 text-violet-700 border-violet-200',
-  CUSTOM: 'bg-amber-100 text-amber-700 border-amber-200',
+  BASIC: "bg-green-100 text-green-700 border-green-200",
+  PRO: "bg-violet-100 text-violet-700 border-violet-200",
+  CUSTOM: "bg-amber-100 text-amber-700 border-amber-200",
 };
 
 const PLAN_LABELS: Record<PlanType, string> = {
-  BASIC: 'Basic',
-  PRO: 'Pro',
-  CUSTOM: 'Custom',
+  BASIC: "Basic",
+  PRO: "Pro",
+  CUSTOM: "Custom",
 };
 
-export default function TemplateCard({ template, onPreview }: TemplateCardProps) {
+export default function TemplateCard({
+  template,
+  onPreview,
+}: TemplateCardProps) {
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
 
   const handleUseTemplate = () => {
     if (!isAuthenticated) {
-      router.push('/login?redirect=/templates');
+      router.push("/login?returnUrl=/templates");
       return;
     }
 
     if (template.isLocked) {
       // Redirect to pricing/upgrade page
-      router.push('/billing?upgrade=pro');
+      router.push("/dashboard/billing?upgrade=pro");
       return;
     }
 
@@ -62,9 +65,9 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
   return (
     <Card
       className={cn(
-        'group relative overflow-hidden transition-all duration-300 hover:shadow-xl border-2',
-        template.isFeatured && 'border-violet-300',
-        template.isLocked && 'bg-slate-50'
+        "group relative overflow-hidden transition-all duration-300 hover:shadow-xl border-2",
+        template.isFeatured && "border-violet-300",
+        template.isLocked && "bg-slate-50",
       )}
     >
       {/* Featured Badge */}
@@ -90,7 +93,7 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
             </div>
           </div>
         )}
-        
+
         {/* Preview Overlay */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
           <Button
@@ -110,7 +113,7 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
         <div className="flex items-start justify-between mb-3">
           <Badge
             variant="outline"
-            className={cn('font-medium', PLAN_COLORS[template.planRequired])}
+            className={cn("font-medium", PLAN_COLORS[template.planRequired])}
           >
             {PLAN_LABELS[template.planRequired]}
           </Badge>
@@ -123,7 +126,10 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-bold text-slate-900 mb-2">
+        <h3
+          className="text-xl font-bold text-slate-900 mb-2 cursor-pointer hover:text-violet-700 transition-colors"
+          onClick={onPreview}
+        >
           {template.name}
         </h3>
 
@@ -138,9 +144,8 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
       <CardFooter>
         <Button
           className={cn(
-            'w-full',
-            template.isLocked &&
-              'bg-violet-600 hover:bg-violet-700 text-white'
+            "w-full",
+            template.isLocked && "bg-violet-600 hover:bg-violet-700 text-white",
           )}
           onClick={handleUseTemplate}
         >
@@ -150,7 +155,7 @@ export default function TemplateCard({ template, onPreview }: TemplateCardProps)
               Upgrade to Use
             </>
           ) : (
-            'Use Template'
+            "Use Template"
           )}
         </Button>
       </CardFooter>

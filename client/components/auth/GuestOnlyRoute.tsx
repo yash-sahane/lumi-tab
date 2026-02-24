@@ -15,11 +15,7 @@ interface GuestOnlyRouteProps {
 export function GuestOnlyRoute({ children }: GuestOnlyRouteProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isInitialized, initialize } = useAuthStore();
-
-  useEffect(() => {
-    initialize();
-  }, [initialize]);
+  const { isAuthenticated, isInitialized } = useAuthStore();
 
   useEffect(() => {
     if (isInitialized && isAuthenticated) {

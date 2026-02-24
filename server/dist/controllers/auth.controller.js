@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.changePassword = exports.resetPassword = exports.forgotPassword = exports.me = exports.logoutAll = exports.logout = exports.refreshToken = exports.login = exports.register = void 0;
+exports.resendVerification = exports.verifyEmail = exports.changePassword = exports.resetPassword = exports.forgotPassword = exports.me = exports.logoutAll = exports.logout = exports.refreshToken = exports.login = exports.register = void 0;
 const utils_1 = require("../utils");
 const authService = __importStar(require("../services/auth.service"));
 /**
@@ -42,19 +42,19 @@ const authService = __importStar(require("../services/auth.service"));
 exports.register = (0, utils_1.asyncHandler)(async (req, res) => {
     const data = req.body;
     const ipAddress = req.ip;
-    const userAgent = req.headers['user-agent'];
+    const userAgent = req.headers["user-agent"];
     const result = await authService.register(data, ipAddress, userAgent);
     // Set refresh token in HTTP-only cookie
-    res.cookie('refreshToken', result.tokens.refreshToken, {
+    res.cookie("refreshToken", result.tokens.refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
     utils_1.ApiResponse.created(res, {
         user: result.user,
         accessToken: result.tokens.accessToken,
-    }, 'Registration successful');
+    }, "Registration successful");
 });
 /**
  * POST /auth/login
@@ -62,36 +62,37 @@ exports.register = (0, utils_1.asyncHandler)(async (req, res) => {
 exports.login = (0, utils_1.asyncHandler)(async (req, res) => {
     const data = req.body;
     const ipAddress = req.ip;
-    const userAgent = req.headers['user-agent'];
+    const userAgent = req.headers["user-agent"];
     const result = await authService.login(data, ipAddress, userAgent);
     // Set refresh token in HTTP-only cookie
-    res.cookie('refreshToken', result.tokens.refreshToken, {
+    res.cookie("refreshToken", result.tokens.refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
     utils_1.ApiResponse.success(res, {
         user: result.user,
         accessToken: result.tokens.accessToken,
-    }, 'Login successful');
+    }, "Login successful");
 });
 /**
  * POST /auth/refresh-token
  */
 exports.refreshToken = (0, utils_1.asyncHandler)(async (req, res) => {
     // Get refresh token from cookie or body
-    const refreshTokenValue = req.cookies?.refreshToken || req.body?.refreshToken;
+    const refreshTokenValue = req.cookies?.refreshToken ||
+        req.body?.refreshToken;
     if (!refreshTokenValue) {
-        utils_1.ApiResponse.unauthorized(res, 'Refresh token required');
+        utils_1.ApiResponse.unauthorized(res, "Refresh token required");
         return;
     }
     const tokens = await authService.refreshToken(refreshTokenValue);
     // Update refresh token cookie
-    res.cookie('refreshToken', tokens.refreshToken, {
+    res.cookie("refreshToken", tokens.refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
     utils_1.ApiResponse.success(res, {
@@ -107,8 +108,8 @@ exports.logout = (0, utils_1.asyncHandler)(async (req, res) => {
         await authService.logout(refreshTokenValue);
     }
     // Clear the cookie
-    res.clearCookie('refreshToken');
-    utils_1.ApiResponse.success(res, null, 'Logged out successfully');
+    res.clearCookie("refreshToken");
+    utils_1.ApiResponse.success(res, null, "Logged out successfully");
 });
 /**
  * POST /auth/logout-all
@@ -120,8 +121,8 @@ exports.logoutAll = (0, utils_1.asyncHandler)(async (req, res) => {
     }
     await authService.logoutAll(req.user.userId);
     // Clear the cookie
-    res.clearCookie('refreshToken');
-    utils_1.ApiResponse.success(res, null, 'Logged out from all devices');
+    res.clearCookie("refreshToken");
+    utils_1.ApiResponse.success(res, null, "Logged out from all devices");
 });
 /**
  * GET /auth/me
@@ -141,7 +142,7 @@ exports.forgotPassword = (0, utils_1.asyncHandler)(async (req, res) => {
     const { email } = req.body;
     // Always return success to prevent email enumeration
     await authService.createPasswordResetToken(email);
-    utils_1.ApiResponse.success(res, null, 'If an account with that email exists, we sent a password reset link');
+    utils_1.ApiResponse.success(res, null, "If an account with that email exists, we sent a password reset link");
 });
 /**
  * POST /auth/reset-password
@@ -149,7 +150,7 @@ exports.forgotPassword = (0, utils_1.asyncHandler)(async (req, res) => {
 exports.resetPassword = (0, utils_1.asyncHandler)(async (req, res) => {
     const { token, password } = req.body;
     await authService.resetPassword(token, password);
-    utils_1.ApiResponse.success(res, null, 'Password reset successful');
+    utils_1.ApiResponse.success(res, null, "Password reset successful");
 });
 /**
  * POST /auth/change-password
@@ -162,7 +163,30 @@ exports.changePassword = (0, utils_1.asyncHandler)(async (req, res) => {
     const { currentPassword, newPassword } = req.body;
     await authService.changePassword(req.user.userId, currentPassword, newPassword);
     // Clear the cookie since all sessions are invalidated
-    res.clearCookie('refreshToken');
-    utils_1.ApiResponse.success(res, null, 'Password changed successfully. Please log in again.');
+    res.clearCookie("refreshToken");
+    utils_1.ApiResponse.success(res, null, "Password changed successfully. Please log in again.");
+});
+/**
+ * POST /auth/verify-email
+ */
+exports.verifyEmail = (0, utils_1.asyncHandler)(async (req, res) => {
+    const { token } = req.body;
+    if (!token) {
+        utils_1.ApiResponse.badRequest(res, "Verification token is required");
+        return;
+    }
+    await authService.verifyEmail(token);
+    utils_1.ApiResponse.success(res, null, "Email verified successfully");
+});
+/**
+ * POST /auth/resend-verification
+ */
+exports.resendVerification = (0, utils_1.asyncHandler)(async (req, res) => {
+    if (!req.user) {
+        utils_1.ApiResponse.unauthorized(res);
+        return;
+    }
+    await authService.resendEmailVerification(req.user.userId);
+    utils_1.ApiResponse.success(res, null, "Verification email sent");
 });
 //# sourceMappingURL=auth.controller.js.map

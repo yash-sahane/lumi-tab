@@ -132,7 +132,11 @@ export interface Template {
 
 // ==================== NOTIFICATION TYPES ====================
 
-export type NotificationType = "SYSTEM" | "PAYMENT" | "CUSTOM_REQUEST" | "SUPPORT";
+export type NotificationType =
+  | "SYSTEM"
+  | "PAYMENT"
+  | "CUSTOM_REQUEST"
+  | "SUPPORT";
 
 export interface Notification {
   id: string;
@@ -191,13 +195,41 @@ export interface CustomRequest {
 
 // ==================== ANALYTICS TYPES ====================
 
-export interface CardAnalytics {
-  totalScans: number;
+export interface AnalyticsSummary {
   totalViews: number;
   totalClicks: number;
-  clicksByType: Record<string, number>;
-  scansByDate: { date: string; count: number }[];
+  totalScans: number;
+  uniqueVisitors: number;
+  viewsByDay: { date: string; count: number }[];
+  clicksByType: { type: string; count: number }[];
+  topCountries: { country: string; count: number }[];
+  recentEvents: {
+    id: string;
+    eventType: string;
+    country: string | null;
+    city: string | null;
+    createdAt: string;
+  }[];
 }
+
+export interface OverviewStats {
+  totalCards: number;
+  totalViews: number;
+  totalClicks: number;
+  totalScans: number;
+  viewsTrend: number;
+  topCards: {
+    id: string;
+    slug: string;
+    displayName: string;
+    views: number;
+    clicks: number;
+  }[];
+  viewsByDay: { date: string; count: number }[];
+}
+
+// Keep backward compat alias
+export type CardAnalytics = AnalyticsSummary;
 
 // ==================== API TYPES ====================
 
@@ -209,4 +241,89 @@ export interface PaginatedResponse<T> {
     total: number;
     totalPages: number;
   };
+}
+
+// ==================== ADMIN TYPES ====================
+
+export interface AdminStats {
+  totalUsers: number;
+  activeSubscriptions: number;
+  totalCards: number;
+  publishedCards: number;
+  pendingRequests: number;
+  monthlyRevenue: number;
+  recentSignups: {
+    id: string;
+    email: string;
+    name: string | null;
+    planType: PlanType;
+    createdAt: string;
+  }[];
+  usersByPlan: { plan: PlanType; count: number }[];
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  role: UserRole;
+  planType: PlanType;
+  emailVerified: boolean;
+  createdAt: string;
+  _count: {
+    cards: number;
+    customRequests: number;
+  };
+}
+
+export interface AdminUserDetail {
+  id: string;
+  email: string;
+  name: string | null;
+  avatarUrl: string | null;
+  role: UserRole;
+  planType: PlanType;
+  emailVerified: boolean;
+  stripeCustomerId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  subscription: {
+    id: string;
+    status: string;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+  } | null;
+  _count: {
+    cards: number;
+    customRequests: number;
+    notifications: number;
+  };
+  cards: {
+    id: string;
+    slug: string;
+    status: CardStatus;
+    profileData: ProfileData;
+    createdAt: string;
+  }[];
+  customRequests: {
+    id: string;
+    description: string;
+    status: CustomRequestStatus;
+    createdAt: string;
+  }[];
+}
+
+export interface AuditLog {
+  id: string;
+  actorId: string;
+  targetId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata: Record<string, unknown> | null;
+  ipAddress: string | null;
+  createdAt: string;
+  actor: { id: string; email: string; name: string | null };
+  target: { id: string; email: string; name: string | null } | null;
 }

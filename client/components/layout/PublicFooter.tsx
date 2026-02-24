@@ -10,7 +10,7 @@ export function PublicFooter() {
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-linear-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
                 <span className="text-white font-bold text-sm">L</span>
               </div>
               <span className="font-semibold text-xl text-zinc-900 dark:text-zinc-50">
@@ -31,14 +31,6 @@ export function PublicFooter() {
             <ul className="space-y-2">
               <li>
                 <Link
-                  href="/features"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
-                >
-                  Features
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/pricing"
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
                 >
@@ -53,23 +45,23 @@ export function PublicFooter() {
                   Templates
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/custom"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
-                >
-                  Custom Requests
-                </Link>
-              </li>
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Resources */}
           <div>
             <h4 className="font-semibold text-zinc-900 dark:text-zinc-50 mb-4">
-              Company
+              Resources
             </h4>
             <ul className="space-y-2">
+              <li>
+                <Link
+                  href="/faq"
+                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
+                >
+                  FAQ
+                </Link>
+              </li>
               <li>
                 <Link
                   href="/about"
@@ -80,18 +72,18 @@ export function PublicFooter() {
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/nfc-guide"
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
                 >
-                  Contact
+                  NFC & QR Guide
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/blog"
+                  href="/contact"
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
                 >
-                  Blog
+                  Contact
                 </Link>
               </li>
             </ul>
@@ -117,14 +109,6 @@ export function PublicFooter() {
                   className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
                 >
                   Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/refund"
-                  className="text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors"
-                >
-                  Refund Policy
                 </Link>
               </li>
             </ul>

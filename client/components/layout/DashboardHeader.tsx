@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Menu, LogOut, User, CreditCard, Settings } from "lucide-react";
+import { Menu, LogOut, User, CreditCard, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,12 +16,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore, useUIStore } from "@/stores";
 import { getInitials } from "@/lib/utils";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 interface DashboardHeaderProps {
   showMenuButton?: boolean;
 }
 
-export function DashboardHeader({ showMenuButton = true }: DashboardHeaderProps) {
+export function DashboardHeader({
+  showMenuButton = true,
+}: DashboardHeaderProps) {
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const { toggleMobileMenu } = useUIStore();
@@ -54,7 +57,7 @@ export function DashboardHeader({ showMenuButton = true }: DashboardHeaderProps)
             </Button>
           )}
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-linear-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
               <span className="text-white font-bold text-sm">L</span>
             </div>
             <span className="font-semibold text-xl text-zinc-900 dark:text-zinc-50 hidden sm:inline">
@@ -75,21 +78,18 @@ export function DashboardHeader({ showMenuButton = true }: DashboardHeaderProps)
             </Badge>
           )}
 
-          {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5" />
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
-              3
-            </span>
-            <span className="sr-only">Notifications</span>
-          </Button>
+          {/* Notification Bell */}
+          <NotificationBell />
 
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-9 w-9 rounded-full">
                 <Avatar className="h-9 w-9">
-                  <AvatarImage src={user?.avatarUrl || undefined} alt={user?.name || "User"} />
+                  <AvatarImage
+                    src={user?.avatarUrl || undefined}
+                    alt={user?.name || "User"}
+                  />
                   <AvatarFallback className="bg-violet-100 text-violet-700">
                     {user?.name ? getInitials(user.name) : "U"}
                   </AvatarFallback>

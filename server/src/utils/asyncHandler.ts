@@ -1,13 +1,13 @@
-import { Request, Response, NextFunction, RequestHandler } from 'express';
+import { Request, Response, NextFunction, RequestHandler } from "express";
 
 /**
  * Wraps an async route handler to automatically catch errors
  * and pass them to the error handling middleware
  */
 type AsyncRequestHandler = (
-  req: Request,
+  req: any,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => Promise<unknown>;
 
 export const asyncHandler = (fn: AsyncRequestHandler): RequestHandler => {
@@ -20,7 +20,7 @@ export const asyncHandler = (fn: AsyncRequestHandler): RequestHandler => {
  * Alternative: Wraps an async function that might throw
  */
 export const tryCatch = async <T>(
-  promise: Promise<T>
+  promise: Promise<T>,
 ): Promise<[T, null] | [null, Error]> => {
   try {
     const data = await promise;

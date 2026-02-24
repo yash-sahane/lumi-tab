@@ -1,9 +1,11 @@
 # LumiTab - Smart NFC/QR Card + Portfolio Web App
+
 ## Implementation Plan
 
 ---
 
 ## Table of Contents
+
 1. [Project Overview](#project-overview)
 2. [Tech Stack](#tech-stack)
 3. [Database Schema](#database-schema)
@@ -21,6 +23,7 @@
 **Vision:** A SaaS platform enabling professionals and companies to create smart NFC/QR cards linked to dynamic, customizable portfolio websites with tiered subscription plans.
 
 **Core Value Propositions:**
+
 - Instant shareable digital business card + portfolio
 - No-code card creation: choose template → fill form → publish
 - Real-time updates to portfolio content
@@ -32,43 +35,46 @@
 ## Tech Stack
 
 ### Frontend (Client)
-| Technology | Purpose |
-|------------|---------|
-| Next.js 16 (App Router) | React framework with SSR/SSG |
-| React 19 | UI library |
-| TypeScript | Type safety |
-| Tailwind CSS 4 | Styling |
-| Zustand | State management |
-| React Query (TanStack Query) | Server state & caching |
-| React Hook Form + Zod | Form handling & validation |
-| Framer Motion | Animations |
-| Shadcn/ui | UI component library |
-| Lucide Icons | Icon library |
+
+| Technology                   | Purpose                      |
+| ---------------------------- | ---------------------------- |
+| Next.js 16 (App Router)      | React framework with SSR/SSG |
+| React 19                     | UI library                   |
+| TypeScript                   | Type safety                  |
+| Tailwind CSS 4               | Styling                      |
+| Zustand                      | State management             |
+| React Query (TanStack Query) | Server state & caching       |
+| React Hook Form + Zod        | Form handling & validation   |
+| Framer Motion                | Animations                   |
+| Shadcn/ui                    | UI component library         |
+| Lucide Icons                 | Icon library                 |
 
 ### Backend (Server)
-| Technology | Purpose |
-|------------|---------|
-| Express.js 5 | API framework |
-| TypeScript | Type safety |
-| Prisma | ORM & database toolkit |
-| PostgreSQL | Primary database |
-| Redis | Caching & sessions |
-| JWT + Refresh Tokens | Authentication |
-| Stripe | Payment processing |
-| Nodemailer + SendGrid | Email notifications |
-| Multer + Cloudinary | File uploads |
-| QRCode | QR generation |
-| Winston | Logging |
+
+| Technology            | Purpose                |
+| --------------------- | ---------------------- |
+| Express.js 5          | API framework          |
+| TypeScript            | Type safety            |
+| Prisma                | ORM & database toolkit |
+| PostgreSQL            | Primary database       |
+| Redis                 | Caching & sessions     |
+| JWT + Refresh Tokens  | Authentication         |
+| Stripe                | Payment processing     |
+| Nodemailer + SendGrid | Email notifications    |
+| Multer + Cloudinary   | File uploads           |
+| QRCode                | QR generation          |
+| Winston               | Logging                |
 
 ### Infrastructure
-| Technology | Purpose |
-|------------|---------|
-| Vercel | Frontend hosting |
-| Railway/Render | Backend hosting |
-| Supabase/Neon | PostgreSQL hosting |
-| Upstash | Redis hosting |
-| Cloudinary | Image CDN & storage |
-| GitHub Actions | CI/CD |
+
+| Technology     | Purpose             |
+| -------------- | ------------------- |
+| Vercel         | Frontend hosting    |
+| Railway/Render | Backend hosting     |
+| Supabase/Neon  | PostgreSQL hosting  |
+| Upstash        | Redis hosting       |
+| Cloudinary     | Image CDN & storage |
+| GitHub Actions | CI/CD               |
 
 ---
 
@@ -140,18 +146,18 @@ model User {
   role              UserRole @default(USER)
   emailVerified     Boolean  @default(false)
   emailVerifiedAt   DateTime?
-  
+
   // OAuth
   googleId          String?  @unique
-  
+
   // Subscription
   planType          PlanType @default(BASIC)
   stripeCustomerId  String?  @unique
-  
+
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   deletedAt         DateTime?
-  
+
   // Relations
   cards             Card[]
   subscription      Subscription?
@@ -160,7 +166,7 @@ model User {
   sessions          Session[]
   auditLogs         AuditLog[]       @relation("AuditTarget")
   adminAuditLogs    AuditLog[]       @relation("AuditActor")
-  
+
   @@index([email])
   @@index([stripeCustomerId])
 }
@@ -173,9 +179,9 @@ model Session {
   ipAddress    String?
   expiresAt    DateTime
   createdAt    DateTime @default(now())
-  
+
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@index([userId])
   @@index([refreshToken])
 }
@@ -192,13 +198,13 @@ model Subscription {
   currentPeriodEnd       DateTime?
   cancelAtPeriodEnd      Boolean            @default(false)
   failedPaymentAttempts  Int                @default(0)
-  
+
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
-  
+
   user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   payments               Payment[]
-  
+
   @@index([stripeSubscriptionId])
 }
 
@@ -210,11 +216,11 @@ model Payment {
   currency             String   @default("INR")
   status               String
   receiptUrl           String?
-  
+
   createdAt            DateTime @default(now())
-  
+
   subscription         Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  
+
   @@index([subscriptionId])
 }
 
@@ -226,7 +232,7 @@ model Card {
   templateId      String
   slug            String     @unique
   status          CardStatus @default(DRAFT)
-  
+
   // Profile Data (JSON for flexibility)
   profileData     Json
   // Structure:
@@ -243,23 +249,23 @@ model Card {
   //   socialLinks: { platform: string, url: string }[]
   //   portfolioItems: { title: string, description: string, url?: string, image?: string }[]
   // }
-  
+
   // Style Customizations (JSON)
   styleData       Json?
   // Structure depends on plan:
   // Basic: { colorPalette: string, fontFamily: string, spacingPreset: string }
   // Pro: { ...basic, layout: string, sections: [], backgroundImage?: string, customCSS?: string }
-  
+
   publishedAt     DateTime?
   qrCodeUrl       String?
-  
+
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
-  
+
   user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   template        Template   @relation(fields: [templateId], references: [id])
   analytics       CardAnalytics[]
-  
+
   @@index([userId])
   @@index([slug])
   @@index([status])
@@ -274,11 +280,11 @@ model CardAnalytics {
   userAgent   String?
   country     String?
   city        String?
-  
+
   createdAt   DateTime @default(now())
-  
+
   card        Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  
+
   @@index([cardId])
   @@index([eventType])
   @@index([createdAt])
@@ -293,23 +299,23 @@ model Template {
   description     String?
   thumbnailUrl    String
   previewUrl      String?
-  
+
   // Template definition
   templateData    Json     // Layout structure, default styles, sections
-  
+
   // Access control
   planRequired    PlanType @default(BASIC)
   isActive        Boolean  @default(true)
   isFeatured      Boolean  @default(false)
-  
+
   // Ordering
   sortOrder       Int      @default(0)
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  
+
   cards           Card[]
-  
+
   @@index([planRequired])
   @@index([isActive])
 }
@@ -319,28 +325,28 @@ model Template {
 model CustomRequest {
   id              String              @id @default(cuid())
   userId          String
-  
+
   // Request details
   description     String
   attachments     Json?               // Array of { url: string, filename: string }
   desiredDueDate  DateTime?
   budget          String?
   notes           String?
-  
+
   // Status tracking
   status          CustomRequestStatus @default(PENDING)
   adminNotes      String?
   assignedAdminId String?
-  
+
   // Deliverable
   deliveredTemplateId String?
-  
+
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   completedAt     DateTime?
-  
+
   user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@index([userId])
   @@index([status])
 }
@@ -356,11 +362,11 @@ model Notification {
   data        Json?            // Additional context
   isRead      Boolean          @default(false)
   readAt      DateTime?
-  
+
   createdAt   DateTime         @default(now())
-  
+
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@index([userId])
   @@index([isRead])
   @@index([createdAt])
@@ -377,12 +383,12 @@ model AuditLog {
   entityId    String?
   metadata    Json?
   ipAddress   String?
-  
+
   createdAt   DateTime @default(now())
-  
+
   actor       User     @relation("AuditActor", fields: [actorId], references: [id])
   target      User?    @relation("AuditTarget", fields: [targetId], references: [id])
-  
+
   @@index([actorId])
   @@index([targetId])
   @@index([action])
@@ -406,6 +412,7 @@ model WaitlistEntry {
 ---
 
 ### Phase 1: Foundation & Core Infrastructure
+
 **Duration:** 2-3 weeks  
 **Priority:** Critical  
 **Goal:** Set up the development environment, database, authentication, and basic project structure.
@@ -413,6 +420,7 @@ model WaitlistEntry {
 #### 1.1 Project Setup & Configuration
 
 **Server Setup:**
+
 - [ ] Initialize Express.js with TypeScript configuration
 - [ ] Set up folder structure (routes, controllers, services, middleware, utils)
 - [ ] Configure environment variables (.env.local, .env.production)
@@ -423,6 +431,7 @@ model WaitlistEntry {
 - [ ] Set up API versioning (/api/v1/)
 
 **Client Setup:**
+
 - [ ] Configure Next.js project structure (app router)
 - [ ] Set up Tailwind CSS with custom theme (colors, fonts, spacing)
 - [ ] Install and configure Shadcn/ui components
@@ -433,6 +442,7 @@ model WaitlistEntry {
 - [ ] Configure environment variables
 
 **Files to Create (Server):**
+
 ```
 server/
 ├── src/
@@ -462,6 +472,7 @@ server/
 ```
 
 **Files to Create (Client):**
+
 ```
 client/
 ├── app/
@@ -503,6 +514,7 @@ client/
 #### 1.2 Authentication System
 
 **Backend Tasks:**
+
 - [ ] Implement JWT access token + refresh token flow
 - [ ] Create auth routes: POST /auth/register, POST /auth/login, POST /auth/logout
 - [ ] Create POST /auth/refresh-token endpoint
@@ -514,6 +526,7 @@ client/
 - [ ] Implement session management with Redis
 
 **Frontend Tasks:**
+
 - [ ] Create signup page with form validation
 - [ ] Create login page with remember me option
 - [ ] Create forgot password page
@@ -525,6 +538,7 @@ client/
 - [ ] Handle auth redirects and error states
 
 **API Endpoints:**
+
 ```
 POST   /api/v1/auth/register
 POST   /api/v1/auth/login
@@ -539,12 +553,14 @@ GET    /api/v1/auth/me
 ```
 
 #### 1.3 Database & Migrations
+
 - [ ] Create Prisma schema with all models
 - [ ] Run initial migration
 - [ ] Create seed script for demo data
 - [ ] Set up database backup strategy
 
 **Deliverables:**
+
 - Working development environment
 - Authenticated user can sign up, log in, log out
 - Database with all core tables
@@ -553,6 +569,7 @@ GET    /api/v1/auth/me
 ---
 
 ### Phase 2: Template System & Gallery
+
 **Duration:** 2 weeks  
 **Priority:** High  
 **Goal:** Create the template management system and public template gallery.
@@ -566,6 +583,7 @@ GET    /api/v1/auth/me
 - [ ] Implement template sorting and filtering
 
 **API Endpoints:**
+
 ```
 GET    /api/v1/templates                  # List all templates (public, filtered by plan)
 GET    /api/v1/templates/:slug            # Get single template
@@ -584,7 +602,7 @@ PATCH  /api/v1/admin/templates/:id/toggle # Toggle active status
 - [ ] Implement template card component (thumbnail, name, plan badge)
 - [ ] Add template preview modal (live preview with sample data)
 - [ ] Create plan-based locking UI (Pro badge, lock icon)
-- [ ] Add "Use Template" CTA (redirects to auth if not logged in)
+- [ ] Add “Use Template” CTA (redirects to auth if not logged in)
 - [ ] Implement filtering by plan type
 - [ ] Add search functionality
 - [ ] Create template detail page
@@ -592,11 +610,12 @@ PATCH  /api/v1/admin/templates/:id/toggle # Toggle active status
 #### 2.3 Template Structure Definition
 
 Define the template data structure:
+
 ```typescript
 interface TemplateDefinition {
   id: string;
   name: string;
-  layout: 'single-column' | 'two-column' | 'hero-centered' | 'minimal';
+  layout: "single-column" | "two-column" | "hero-centered" | "minimal";
   sections: TemplateSection[];
   defaultStyles: {
     colorPalette: string;
@@ -614,7 +633,7 @@ interface TemplateDefinition {
 
 interface TemplateSection {
   id: string;
-  type: 'hero' | 'about' | 'contact' | 'portfolio' | 'social' | 'cta';
+  type: "hero" | "about" | "contact" | "portfolio" | "social" | "cta";
   required: boolean;
   order: number;
   config: Record<string, any>;
@@ -622,6 +641,7 @@ interface TemplateSection {
 ```
 
 **Deliverables:**
+
 - 6-10 seeded templates (3-4 Basic, 4-6 Pro)
 - Public template gallery with previews
 - Template preview modal with live sample data
@@ -630,6 +650,7 @@ interface TemplateSection {
 ---
 
 ### Phase 3: Card Creation & Management
+
 **Duration:** 3 weeks  
 **Priority:** Critical  
 **Goal:** Enable users to create, edit, and manage their portfolio cards.
@@ -646,6 +667,7 @@ interface TemplateSection {
 - [ ] Implement card cloning functionality
 
 **API Endpoints:**
+
 ```
 GET    /api/v1/cards                    # List user's cards
 POST   /api/v1/cards                    # Create new card
@@ -672,11 +694,13 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
 #### 3.3 Card Creation Flow (Frontend)
 
 **Step 1: Template Selection**
+
 - [ ] Template gallery grid within modal/page
 - [ ] Plan-based filtering and locking
-- [ ] "Select Template" action
+- [ ] “Select Template” action
 
 **Step 2: Profile Form**
+
 - [ ] Create multi-step form wizard
 - [ ] Build form sections:
   - Basic Info (name, title, bio) - required
@@ -688,6 +712,7 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
 - [ ] Add form validation with error messages
 
 **Step 3: Style Customization**
+
 - [ ] Create style panel component
 - [ ] Basic plan controls:
   - Color palette picker (predefined palettes)
@@ -701,6 +726,7 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
   - Individual color overrides
 
 **Step 4: Preview & Publish**
+
 - [ ] Create live preview component
 - [ ] Mobile/desktop preview toggle
 - [ ] Slug input with availability check
@@ -716,6 +742,7 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
 - [ ] Implement version comparison (optional)
 
 **Deliverables:**
+
 - Users can create cards through step-by-step flow
 - Cards can be saved as draft or published
 - Unique slugs with collision detection
@@ -725,6 +752,7 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
 ---
 
 ### Phase 4: Public Portfolio Pages
+
 **Duration:** 2 weeks  
 **Priority:** Critical  
 **Goal:** Create the public-facing portfolio pages that load from card data.
@@ -738,6 +766,7 @@ GET    /api/v1/cards/check-slug/:slug   # Check slug availability
 - [ ] Implement lead capture endpoint (optional)
 
 **API Endpoints:**
+
 ```
 GET    /api/v1/portfolio/:slug          # Get public portfolio data
 POST   /api/v1/portfolio/:slug/track    # Track analytics event
@@ -755,7 +784,7 @@ POST   /api/v1/portfolio/:slug/contact  # Submit contact form (optional)
 - [ ] Add action buttons (call, email, social links)
 - [ ] Implement vCard download button
 - [ ] Create 404 page for invalid slugs
-- [ ] Add "Powered by LumiTab" footer badge
+- [ ] Add “Powered by LumiTab” footer badge
 - [ ] Implement analytics event tracking
 
 #### 4.3 Template Rendering System
@@ -768,11 +797,12 @@ POST   /api/v1/portfolio/:slug/contact  # Submit contact form (optional)
   - PortfolioGallerySection
   - SocialLinksSection
   - CTASection
-- [ ] Implement dynamic styling based on card's styleData
+- [ ] Implement dynamic styling based on card’s styleData
 - [ ] Add smooth scroll navigation
 - [ ] Implement responsive design for all templates
 
 **Deliverables:**
+
 - Public portfolio pages at /p/[slug]
 - SEO-optimized with proper meta tags
 - Template-based dynamic rendering
@@ -782,6 +812,7 @@ POST   /api/v1/portfolio/:slug/contact  # Submit contact form (optional)
 ---
 
 ### Phase 5: Payment & Subscription System
+
 **Duration:** 2-3 weeks  
 **Priority:** Critical  
 **Goal:** Implement Stripe integration for plan upgrades and subscription management.
@@ -803,6 +834,7 @@ POST   /api/v1/portfolio/:slug/contact  # Submit contact form (optional)
 - [ ] Generate payment receipts
 
 **API Endpoints:**
+
 ```
 POST   /api/v1/billing/checkout          # Create checkout session
 POST   /api/v1/billing/portal            # Create customer portal session
@@ -835,6 +867,7 @@ GET    /api/v1/billing/invoices          # List payment history
 - [ ] Create upgrade prompt components
 
 **Deliverables:**
+
 - Stripe checkout flow working
 - Subscription status synced to database
 - Plan-based feature gating
@@ -844,6 +877,7 @@ GET    /api/v1/billing/invoices          # List payment history
 ---
 
 ### Phase 6: File Upload & Media Management
+
 **Duration:** 1-2 weeks  
 **Priority:** High  
 **Goal:** Enable image uploads for profile pictures, portfolio items, and custom requests.
@@ -858,6 +892,7 @@ GET    /api/v1/billing/invoices          # List payment history
 - [ ] Add cleanup service for orphaned uploads
 
 **API Endpoints:**
+
 ```
 POST   /api/v1/uploads/image           # Upload single image
 POST   /api/v1/uploads/images          # Upload multiple images
@@ -881,6 +916,7 @@ DELETE /api/v1/uploads/:publicId       # Delete uploaded image
 - [ ] Implement gallery manager for portfolio images
 
 **Deliverables:**
+
 - Profile image upload with cropping
 - Portfolio item image uploads
 - Custom request attachment uploads
@@ -889,6 +925,7 @@ DELETE /api/v1/uploads/:publicId       # Delete uploaded image
 ---
 
 ### Phase 7: Analytics & Tracking
+
 **Duration:** 1-2 weeks  
 **Priority:** Medium  
 **Goal:** Implement card scan tracking and analytics dashboard.
@@ -902,6 +939,7 @@ DELETE /api/v1/uploads/:publicId       # Delete uploaded image
 - [ ] Implement rate limiting for tracking endpoint
 
 **API Endpoints:**
+
 ```
 POST   /api/v1/analytics/track         # Track event
 GET    /api/v1/analytics/cards/:id     # Get card analytics
@@ -909,6 +947,7 @@ GET    /api/v1/analytics/overview      # Get user overview stats
 ```
 
 **Events to Track:**
+
 - `scan` - QR/NFC scan (page load from external)
 - `view` - Portfolio page view
 - `click_email` - Email button click
@@ -929,6 +968,7 @@ GET    /api/v1/analytics/overview      # Get user overview stats
 - [ ] Implement export to CSV (Pro feature)
 
 **Deliverables:**
+
 - Analytics event tracking on portfolio pages
 - Dashboard with visual charts
 - Per-card analytics breakdown
@@ -937,6 +977,7 @@ GET    /api/v1/analytics/overview      # Get user overview stats
 ---
 
 ### Phase 8: Custom Design Requests
+
 **Duration:** 1-2 weeks  
 **Priority:** Medium  
 **Goal:** Enable users to submit custom design requests and admins to manage them.
@@ -950,6 +991,7 @@ GET    /api/v1/analytics/overview      # Get user overview stats
 - [ ] Implement notification triggers
 
 **API Endpoints:**
+
 ```
 # User endpoints
 POST   /api/v1/requests                 # Submit new request
@@ -966,12 +1008,14 @@ POST   /api/v1/admin/requests/:id/deliver # Deliver template
 #### 8.2 Custom Request UI (Frontend)
 
 **User Side:**
+
 - [ ] Create request submission form
 - [ ] Add file attachment uploader
 - [ ] Build request status tracker
 - [ ] Create request history list
 
 **Admin Side:**
+
 - [ ] Build requests queue page
 - [ ] Create request detail view
 - [ ] Add status update controls
@@ -979,6 +1023,7 @@ POST   /api/v1/admin/requests/:id/deliver # Deliver template
 - [ ] Create template delivery workflow
 
 **Deliverables:**
+
 - Users can submit custom design requests
 - Admins can view and manage requests
 - Status updates trigger notifications
@@ -987,6 +1032,7 @@ POST   /api/v1/admin/requests/:id/deliver # Deliver template
 ---
 
 ### Phase 9: Notification System
+
 **Duration:** 1-2 weeks  
 **Priority:** Medium  
 **Goal:** Implement in-app and email notifications.
@@ -1001,6 +1047,7 @@ POST   /api/v1/admin/requests/:id/deliver # Deliver template
 - [ ] Implement batch notification sending
 
 **API Endpoints:**
+
 ```
 GET    /api/v1/notifications            # List user notifications
 PATCH  /api/v1/notifications/:id/read   # Mark as read
@@ -1011,6 +1058,7 @@ PUT    /api/v1/notifications/preferences # Update preferences
 ```
 
 **Email Templates:**
+
 - Welcome email
 - Email verification
 - Password reset
@@ -1030,6 +1078,7 @@ PUT    /api/v1/notifications/preferences # Update preferences
 - [ ] Create notification toast component
 
 **Deliverables:**
+
 - In-app notification center
 - Email notifications for key events
 - User notification preferences
@@ -1038,6 +1087,7 @@ PUT    /api/v1/notifications/preferences # Update preferences
 ---
 
 ### Phase 10: Admin Panel
+
 **Duration:** 2-3 weeks  
 **Priority:** High  
 **Goal:** Create comprehensive admin tools for managing the platform.
@@ -1052,6 +1102,7 @@ PUT    /api/v1/notifications/preferences # Update preferences
 - [ ] Add system health checks
 
 **API Endpoints:**
+
 ```
 # Dashboard
 GET    /api/v1/admin/stats              # Admin dashboard stats
@@ -1101,6 +1152,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 - [ ] Implement impersonation restrictions (admin cannot impersonate other admins)
 
 **Deliverables:**
+
 - Admin dashboard with key metrics
 - User management with impersonation
 - Template management CRUD
@@ -1109,6 +1161,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 ---
 
 ### Phase 11: Public Pages & Marketing
+
 **Duration:** 1-2 weeks  
 **Priority:** High  
 **Goal:** Create the public marketing pages.
@@ -1145,6 +1198,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 - [ ] Create Twitter Card tags
 
 **Deliverables:**
+
 - Complete marketing homepage
 - All legal/info pages
 - SEO optimization
@@ -1152,6 +1206,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 ---
 
 ### Phase 12: QR Code & NFC Support
+
 **Duration:** 1 week  
 **Priority:** High  
 **Goal:** Generate QR codes and provide NFC documentation.
@@ -1173,6 +1228,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 - [ ] Create help article for physical card ordering
 
 **Deliverables:**
+
 - QR codes auto-generated for published cards
 - Multiple download formats
 - NFC programming documentation
@@ -1180,6 +1236,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 ---
 
 ### Phase 13: Settings & Account Management
+
 **Duration:** 1 week  
 **Priority:** Medium  
 **Goal:** User profile and account settings.
@@ -1192,6 +1249,7 @@ GET    /api/v1/admin/audit-logs         # List audit logs
 - [ ] Create data export endpoints (JSON, vCard)
 
 **API Endpoints:**
+
 ```
 GET    /api/v1/users/me                 # Get current user
 PUT    /api/v1/users/me                 # Update profile
@@ -1211,6 +1269,7 @@ DELETE /api/v1/users/me                 # Delete account
 - [ ] Create account deletion flow with confirmation
 
 **Deliverables:**
+
 - Complete user settings page
 - Password management
 - Data export functionality
@@ -1219,6 +1278,7 @@ DELETE /api/v1/users/me                 # Delete account
 ---
 
 ### Phase 14: Testing & Quality Assurance
+
 **Duration:** 2 weeks  
 **Priority:** Critical  
 **Goal:** Comprehensive testing of all features.
@@ -1254,13 +1314,15 @@ DELETE /api/v1/users/me                 # Delete account
 - [ ] Accessibility testing (WCAG 2.1 AA)
 
 **Deliverables:**
-- >80% test coverage on critical paths
+
+- > 80% test coverage on critical paths
 - All acceptance criteria verified
 - Performance benchmarks met
 
 ---
 
 ### Phase 15: Deployment & Launch Prep
+
 **Duration:** 1-2 weeks  
 **Priority:** Critical  
 **Goal:** Production deployment and launch readiness.
@@ -1301,6 +1363,7 @@ DELETE /api/v1/users/me                 # Delete account
 - [ ] Rollback procedure documented
 
 **Deliverables:**
+
 - Production environment live
 - CI/CD pipeline working
 - Monitoring in place
@@ -1311,18 +1374,21 @@ DELETE /api/v1/users/me                 # Delete account
 ## API Structure
 
 ### Base URL
+
 ```
 Production: https://api.lumitab.in/api/v1
 Development: http://localhost:5000/api/v1
 ```
 
 ### Authentication Headers
+
 ```
 Authorization: Bearer <access_token>
 X-Refresh-Token: <refresh_token>
 ```
 
 ### Response Format
+
 ```typescript
 // Success
 {
@@ -1348,25 +1414,26 @@ X-Refresh-Token: <refresh_token>
 
 ### API Routes Summary
 
-| Module | Routes | Description |
-|--------|--------|-------------|
-| Auth | `/auth/*` | Authentication flows |
-| Users | `/users/*` | User profile management |
-| Cards | `/cards/*` | Card CRUD operations |
-| Templates | `/templates/*` | Template gallery |
-| Portfolio | `/portfolio/*` | Public portfolio pages |
-| Billing | `/billing/*` | Stripe integration |
-| Analytics | `/analytics/*` | Tracking & stats |
-| Requests | `/requests/*` | Custom design requests |
+| Module        | Routes             | Description             |
+| ------------- | ------------------ | ----------------------- |
+| Auth          | `/auth/*`          | Authentication flows    |
+| Users         | `/users/*`         | User profile management |
+| Cards         | `/cards/*`         | Card CRUD operations    |
+| Templates     | `/templates/*`     | Template gallery        |
+| Portfolio     | `/portfolio/*`     | Public portfolio pages  |
+| Billing       | `/billing/*`       | Stripe integration      |
+| Analytics     | `/analytics/*`     | Tracking & stats        |
+| Requests      | `/requests/*`      | Custom design requests  |
 | Notifications | `/notifications/*` | Notification management |
-| Uploads | `/uploads/*` | File uploads |
-| Admin | `/admin/*` | Admin operations |
+| Uploads       | `/uploads/*`       | File uploads            |
+| Admin         | `/admin/*`         | Admin operations        |
 
 ---
 
 ## Folder Structure
 
 ### Server (Final)
+
 ```
 server/
 ├── prisma/
@@ -1453,6 +1520,7 @@ server/
 ```
 
 ### Client (Final)
+
 ```
 client/
 ├── app/
@@ -1650,23 +1718,23 @@ client/
 
 ## Timeline Estimation
 
-| Phase | Duration | Dependencies | Priority |
-|-------|----------|--------------|----------|
-| Phase 1: Foundation | 2-3 weeks | None | Critical |
-| Phase 2: Templates | 2 weeks | Phase 1 | High |
-| Phase 3: Card Creation | 3 weeks | Phase 1, 2 | Critical |
-| Phase 4: Portfolio Pages | 2 weeks | Phase 3 | Critical |
-| Phase 5: Payments | 2-3 weeks | Phase 1 | Critical |
-| Phase 6: File Uploads | 1-2 weeks | Phase 1 | High |
-| Phase 7: Analytics | 1-2 weeks | Phase 4 | Medium |
-| Phase 8: Custom Requests | 1-2 weeks | Phase 1, 6 | Medium |
-| Phase 9: Notifications | 1-2 weeks | Phase 1 | Medium |
-| Phase 10: Admin Panel | 2-3 weeks | Phase 1-9 | High |
-| Phase 11: Public Pages | 1-2 weeks | Phase 2 | High |
-| Phase 12: QR/NFC | 1 week | Phase 3 | High |
-| Phase 13: Settings | 1 week | Phase 1 | Medium |
-| Phase 14: Testing | 2 weeks | All phases | Critical |
-| Phase 15: Deployment | 1-2 weeks | All phases | Critical |
+| Phase                    | Duration  | Dependencies | Priority |
+| ------------------------ | --------- | ------------ | -------- |
+| Phase 1: Foundation      | 2-3 weeks | None         | Critical |
+| Phase 2: Templates       | 2 weeks   | Phase 1      | High     |
+| Phase 3: Card Creation   | 3 weeks   | Phase 1, 2   | Critical |
+| Phase 4: Portfolio Pages | 2 weeks   | Phase 3      | Critical |
+| Phase 5: Payments        | 2-3 weeks | Phase 1      | Critical |
+| Phase 6: File Uploads    | 1-2 weeks | Phase 1      | High     |
+| Phase 7: Analytics       | 1-2 weeks | Phase 4      | Medium   |
+| Phase 8: Custom Requests | 1-2 weeks | Phase 1, 6   | Medium   |
+| Phase 9: Notifications   | 1-2 weeks | Phase 1      | Medium   |
+| Phase 10: Admin Panel    | 2-3 weeks | Phase 1-9    | High     |
+| Phase 11: Public Pages   | 1-2 weeks | Phase 2      | High     |
+| Phase 12: QR/NFC         | 1 week    | Phase 3      | High     |
+| Phase 13: Settings       | 1 week    | Phase 1      | Medium   |
+| Phase 14: Testing        | 2 weeks   | All phases   | Critical |
+| Phase 15: Deployment     | 1-2 weeks | All phases   | Critical |
 
 **Total Estimated Duration: 20-28 weeks (5-7 months)**
 
@@ -1695,9 +1763,11 @@ Week 16-18: Phase 15 (Deployment)
 ## MVP Definition
 
 ### MVP Scope (First Release)
+
 Focus on core functionality to validate the product:
 
 **Include:**
+
 - [x] Phase 1: Foundation & Auth
 - [x] Phase 2: Template System (3-4 Basic templates)
 - [x] Phase 3: Card Creation (simplified)
@@ -1709,6 +1779,7 @@ Focus on core functionality to validate the product:
 - [x] Phase 15: Deployment
 
 **Defer to V2:**
+
 - [ ] Phase 7: Analytics (basic scan counts only in MVP)
 - [ ] Phase 8: Custom Requests
 - [ ] Phase 9: Advanced Notifications
@@ -1721,6 +1792,7 @@ Focus on core functionality to validate the product:
 ## Success Criteria
 
 ### Launch KPIs
+
 - [ ] 100+ signups in first month
 - [ ] 50% of signups create at least one card
 - [ ] 10% Basic → Pro conversion rate
@@ -1728,6 +1800,7 @@ Focus on core functionality to validate the product:
 - [ ] 99% uptime
 
 ### Technical Success Criteria
+
 - [ ] All acceptance criteria from requirements pass
 - [ ] Lighthouse score >90 for portfolio pages
 - [ ] Zero critical security vulnerabilities
@@ -1737,13 +1810,13 @@ Focus on core functionality to validate the product:
 
 ## Risk Mitigation
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Stripe India compliance | High | Early Stripe account setup, RBI compliance check |
-| Template complexity | Medium | Start with simpler templates, iterate |
-| NFC hardware complexity | Medium | Focus on QR first, NFC as documentation |
-| Scaling issues | Medium | Implement caching early, use CDN |
-| Payment failures | High | Robust webhook handling, retry logic |
+| Risk                    | Impact | Mitigation                                       |
+| ----------------------- | ------ | ------------------------------------------------ |
+| Stripe India compliance | High   | Early Stripe account setup, RBI compliance check |
+| Template complexity     | Medium | Start with simpler templates, iterate            |
+| NFC hardware complexity | Medium | Focus on QR first, NFC as documentation          |
+| Scaling issues          | Medium | Implement caching early, use CDN                 |
+| Payment failures        | High   | Robust webhook handling, retry logic             |
 
 ---
 
